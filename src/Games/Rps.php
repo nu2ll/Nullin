@@ -4,6 +4,12 @@ final class Rps
 {
     private const P      = 'rps';
     private const BEATS  = ['rock' => 'scissors', 'paper' => 'rock', 'scissors' => 'paper'];
+    private const BOT_THINK = [1200, 2200];
+
+    private static function thinking(): string
+    {
+        return L('🤖 نالین داره فکر می‌کنه...', '🤖 Nullin is thinking...');
+    }
 
     private static function labels(): array
     {
@@ -100,12 +106,27 @@ final class Rps
             return;
         }
 
+        $answered = false;
         if ($s['mode'] === 'bot') {
             if (!GameKit::isCreator($s, (int) $from['id'])) {
                 $tg->alert($cq, L('🚫 این بازی مال یکی دیگه‌ست؛' . "\n" . 'خودت از منو یکی بساز!', '🚫 This game belongs to someone else;' . "\n" . 'start your own from the menu!'));
                 return;
             }
-            $s['picks'] = [$pick, self::botPick($pick)];
+            if ($s['picks'][0] !== null) {
+                $tg->answer($cq, L('⏳ نوبت تو نیست', '⏳ It’s not your turn'));
+                return;
+            }
+            $s['picks'] = [$pick, null];
+            GameKit::save($imid, $s);
+            Rich::editInline($imid, self::header($s) . L('دور ' . fa($s['round']) . " از ۳\n", 'Round ' . $s['round'] . " of 3\n") . self::thinking() . "\n\n" . self::scoreLine($s), ikb([GameKit::cancelRow(self::P)]));
+            $tg->answer($cq);
+            usleep(random_int(self::BOT_THINK[0], self::BOT_THINK[1]) * 1000);
+            $s = GameKit::load($imid);
+            if ($s === null || ($s['status'] ?? '') !== 'playing' || ($s['picks'][0] ?? null) === null) {
+                return;
+            }
+            $s['picks'][1] = self::botPick($s['picks'][0]);
+            $answered      = true;
         } else {
             $seat = GameKit::seat($s, $from, empty($s['p2']) ? 2 : 1);
             if ($seat === 0) {
@@ -152,6 +173,8 @@ final class Rps
             GameKit::save($imid, $s);
             Rich::editInline($imid, $body . "\n\n" . L('👇 دور ' . fa($s['round']) . ':', '👇 Round ' . $s['round'] . ':'), self::choiceKeyboard($s['mode'] === 'pvp'));
         }
-        $tg->answer($cq);
+        if (!$answered) {
+            $tg->answer($cq);
+        }
     }
 }

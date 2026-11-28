@@ -10,6 +10,7 @@ final class DotsBoxes
     private const FULL  = (1 << 24) - 1;
     private const SKILL = 80;
     private const SOLVE = 15;
+    private const BOT_THINK = [1200, 2200];
 
     private static array $memo = [];
     private static array $adj  = [];
@@ -254,7 +255,12 @@ final class DotsBoxes
             . '🏅 <b>' . fa($a) . '</b> — <b>' . fa($b) . '</b>' . "\n" . divider() . "\n";
     }
 
-    private static function render(string $imid, array $s): void
+    private static function thinking(): string
+    {
+        return L('🤖 نالین داره فکر می‌کنه...', '🤖 Nullin is thinking...');
+    }
+
+    private static function render(string $imid, array $s, ?string $note = null): void
     {
         if ($s['status'] === 'over') {
             [$a, $b] = self::score($s);
@@ -264,7 +270,7 @@ final class DotsBoxes
             return;
         }
         $turn = (int) $s['turn'] === 1 ? '🔴 ' . GameKit::name($s['p1']) : '🔵 ' . GameKit::name($s['p2'] ?? null, L('هر کی اول بزنه', 'Whoever taps first'));
-        Rich::editInline($imid, self::header($s) . L("👉 نوبت: {$turn}", "👉 Turn: {$turn}") . GameKit::resignNote($s), self::board($s, true));
+        Rich::editInline($imid, self::header($s) . ($note ?? L("👉 نوبت: {$turn}", "👉 Turn: {$turn}")) . GameKit::resignNote($s), self::board($s, true));
     }
 
     public static function onCallback(array $cq, string $data, string $imid): void
@@ -318,6 +324,10 @@ final class DotsBoxes
                 $tg->alert($cq, L('🚫 این بازی مال یکی دیگه‌ست؛' . "\n" . 'خودت از منو یکی بساز!', '🚫 This game belongs to someone else;' . "\n" . 'start your own from the menu!'));
                 return;
             }
+            if ($turnSeat !== 1) {
+                $tg->answer($cq, L('⏳ نوبت تو نیست', '⏳ It’s not your turn'));
+                return;
+            }
         } else {
             $seat = GameKit::seat($s, $from, empty($s['p2']) ? 2 : $turnSeat);
             if ($seat === 0) {
@@ -336,12 +346,26 @@ final class DotsBoxes
 
         unset($s['resign_ask']);
         $got = self::play($s, $e, $turnSeat);
-        if (!self::done($s) && $got === 0) {
-            if ($s['mode'] === 'bot') {
-                self::botTurn($s);
-            } else {
-                $s['turn'] = $turnSeat === 1 ? 2 : 1;
+        if ($s['mode'] === 'bot' && !self::done($s) && $got === 0) {
+            $s['turn'] = 2;
+            GameKit::save($imid, $s);
+            self::render($imid, $s, self::thinking());
+            $tg->answer($cq);
+            usleep(random_int(self::BOT_THINK[0], self::BOT_THINK[1]) * 1000);
+            $s = GameKit::load($imid);
+            if ($s === null || ($s['status'] ?? '') !== 'playing') {
+                return;
             }
+            self::botTurn($s);
+            if (self::done($s)) {
+                $s['status'] = 'over';
+            }
+            GameKit::save($imid, $s);
+            self::render($imid, $s);
+            return;
+        }
+        if (!self::done($s) && $got === 0) {
+            $s['turn'] = $turnSeat === 1 ? 2 : 1;
         }
         if (self::done($s)) {
             $s['status'] = 'over';

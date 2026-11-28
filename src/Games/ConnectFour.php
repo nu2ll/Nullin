@@ -57,40 +57,215 @@ final class ConnectFour
         return array_values(array_filter(range(0, self::COLS - 1), static fn($c) => $b[$c] === ''));
     }
 
+    private const SLIP  = 40;
+    private const BOT_THINK = [1200, 2200];
+    private const ORDER = [3, 2, 4, 1, 5, 0, 6];
+
+    private static array $tt      = [];
+    private static array $windows = [];
+    private static float $deadline = 0.0;
+    private static int $nodes      = 0;
+    private static bool $timeout   = false;
+
+    private static function popc(int $x): int
+    {
+        $n = 0;
+        while ($x) {
+            $x &= $x - 1;
+            $n++;
+        }
+        return $n;
+    }
+
+    private static function four(int $p): bool
+    {
+        $m = $p & ($p >> 7);
+        if ($m & ($m >> 14)) {
+            return true;
+        }
+        $m = $p & ($p >> 6);
+        if ($m & ($m >> 12)) {
+            return true;
+        }
+        $m = $p & ($p >> 8);
+        if ($m & ($m >> 16)) {
+            return true;
+        }
+        $m = $p & ($p >> 1);
+        return (bool) ($m & ($m >> 2));
+    }
+
+    private static function windows(): array
+    {
+        if (self::$windows) {
+            return self::$windows;
+        }
+        foreach ([[1, 0], [0, 1], [1, 1], [1, -1]] as [$dc, $dr]) {
+            for ($c = 0; $c < self::COLS; $c++) {
+                for ($r = 0; $r < self::ROWS; $r++) {
+                    $ec = $c + 3 * $dc;
+                    $er = $r + 3 * $dr;
+                    if ($ec < 0 || $ec >= self::COLS || $er < 0 || $er >= self::ROWS) {
+                        continue;
+                    }
+                    $w = 0;
+                    for ($k = 0; $k < 4; $k++) {
+                        $w |= 1 << (($c + $k * $dc) * 7 + $r + $k * $dr);
+                    }
+                    self::$windows[] = $w;
+                }
+            }
+        }
+        return self::$windows;
+    }
+
+    private static function evaluate(int $pos, int $mask): int
+    {
+        $opp   = $pos ^ $mask;
+        $score = 3 * (self::popc(($pos >> 21) & 63) - self::popc(($opp >> 21) & 63));
+        foreach (self::windows() as $w) {
+            $a = $w & $pos;
+            $b = $w & $opp;
+            if ($a && !$b) {
+                $n      = self::popc($a);
+                $score += $n === 3 ? 5 : ($n === 2 ? 2 : 0);
+            } elseif ($b && !$a) {
+                $n      = self::popc($b);
+                $score -= $n === 3 ? 5 : ($n === 2 ? 2 : 0);
+            }
+        }
+        return $score;
+    }
+
+    private static function negamax(int $pos, int $mask, int $moves, int $depth, int $alpha, int $beta): int
+    {
+        if ((++self::$nodes & 1023) === 0 && microtime(true) > self::$deadline) {
+            self::$timeout = true;
+        }
+        if (self::$timeout) {
+            return 0;
+        }
+        if ($moves >= self::ROWS * self::COLS) {
+            return 0;
+        }
+        $cols = [];
+        foreach (self::ORDER as $c) {
+            $top = 1 << ($c * 7 + 5);
+            if ($mask & $top) {
+                continue;
+            }
+            $drop = ($mask + (1 << ($c * 7))) & (63 << ($c * 7));
+            if (self::four($pos | $drop)) {
+                return 1000 - $moves;
+            }
+            $cols[] = $c;
+        }
+        if (!$cols) {
+            return 0;
+        }
+        if ($depth <= 0) {
+            return self::evaluate($pos, $mask);
+        }
+        $key       = $pos + $mask;
+        $alphaOrig = $alpha;
+        if (isset(self::$tt[$key])) {
+            [$d, $v, $f] = self::$tt[$key];
+            if ($d >= $depth) {
+                if ($f === 0) {
+                    return $v;
+                }
+                if ($f === 1) {
+                    $alpha = max($alpha, $v);
+                } else {
+                    $beta = min($beta, $v);
+                }
+                if ($alpha >= $beta) {
+                    return $v;
+                }
+            }
+        }
+        $best = -100000;
+        foreach ($cols as $c) {
+            $v = -self::negamax($pos ^ $mask, $mask | ($mask + (1 << ($c * 7))), $moves + 1, $depth - 1, -$beta, -$alpha);
+            if (self::$timeout) {
+                return 0;
+            }
+            if ($v > $best) {
+                $best = $v;
+            }
+            if ($v > $alpha) {
+                $alpha = $v;
+            }
+            if ($alpha >= $beta) {
+                break;
+            }
+        }
+        if (count(self::$tt) > 200000) {
+            self::$tt = [];
+        }
+        self::$tt[$key] = [$depth, $best, $best <= $alphaOrig ? 2 : ($best >= $beta ? 1 : 0)];
+        return $best;
+    }
+
     private static function botMove(array $b): int
     {
-        $cols = self::validCols($b);
-        $try  = static function (array $b, int $c, string $m): array {
-            $b[self::drop($b, $c) * self::COLS + $c] = $m;
-            return $b;
-        };
+        $bot  = 0;
+        $hum  = 0;
+        $used = 0;
+        foreach ($b as $i => $m) {
+            if ($m === '') {
+                continue;
+            }
+            $bit   = 1 << (($i % self::COLS) * 7 + (self::ROWS - 1 - intdiv($i, self::COLS)));
+            $used |= $bit;
+            if ($m === 'Y') {
+                $bot |= $bit;
+            } else {
+                $hum |= $bit;
+            }
+        }
+        $cols  = self::validCols($b);
+        $moves = self::popc($used);
+        $must  = false;
         foreach ($cols as $c) {
-            if (self::winner($try($b, $c, 'Y'))[0] === 'Y') {
+            $drop = ($used + (1 << ($c * 7))) & (63 << ($c * 7));
+            if (self::four($bot | $drop)) {
                 return $c;
             }
-        }
-        if (random_int(1, 100) <= 50) {
-            foreach ($cols as $c) {
-                if (self::winner($try($b, $c, 'R'))[0] === 'R') {
-                    return $c;
-                }
+            if (self::four($hum | $drop)) {
+                $must = true;
             }
         }
-        $safe = array_values(array_filter($cols, static function ($c) use ($b, $try) {
-            $after = $try($b, $c, 'Y');
-            foreach (self::validCols($after) as $c2) {
-                if (self::winner($try($after, $c2, 'R'))[0] === 'R') {
-                    return false;
+        if (!$must && random_int(1, 100) <= self::SLIP) {
+            return $cols[array_rand($cols)];
+        }
+
+        self::$tt       = [];
+        self::$nodes    = 0;
+        self::$timeout  = false;
+        self::$deadline = microtime(true) + random_int(self::BOT_THINK[0], self::BOT_THINK[1]) / 1000;
+        $pick           = $cols[0];
+        $order          = array_values(array_intersect(self::ORDER, $cols));
+        for ($depth = 1; $depth <= self::ROWS * self::COLS - $moves; $depth++) {
+            $alpha = -100000;
+            $top   = $order[0];
+            foreach ($order as $c) {
+                $v = -self::negamax($hum, $used | ($used + (1 << ($c * 7))), $moves + 1, $depth - 1, -100000, -$alpha);
+                if (self::$timeout) {
+                    break 2;
+                }
+                if ($v > $alpha) {
+                    $alpha = $v;
+                    $top   = $c;
                 }
             }
-            return true;
-        }));
-        $pool     = $safe ?: $cols;
-        $weighted = [];
-        foreach ($pool as $c) {
-            $weighted = array_merge($weighted, array_fill(0, 4 - (int) abs($c - 3), $c));
+            $pick  = $top;
+            $order = array_values(array_unique(array_merge([$top], $order)));
+            if (abs($alpha) >= 900) {
+                break;
+            }
         }
-        return $weighted[array_rand($weighted)];
+        return $pick;
     }
 
     private static function board(array $b, bool $active, array $s = []): array
@@ -115,7 +290,12 @@ final class ConnectFour
             . '🔴 ' . GameKit::name($s['p1']) . '  vs  🟡 ' . GameKit::name($s['p2'] ?? null, L('❔ منتظر حریف', '❔ Waiting for opponent')) . "\n" . divider() . "\n";
     }
 
-    private static function render(string $imid, array $s): void
+    private static function thinking(): string
+    {
+        return L('🤖 نالین داره فکر می‌کنه...', '🤖 Nullin is thinking...');
+    }
+
+    private static function render(string $imid, array $s, ?string $note = null): void
     {
         $tg = App::tg();
         if ($s['status'] === 'over') {
@@ -126,7 +306,7 @@ final class ConnectFour
             return;
         }
         $turn = $s['turn'] === 'R' ? '🔴 ' . GameKit::name($s['p1']) : '🟡 ' . GameKit::name($s['p2'] ?? null, L('هر کی اول بزنه', 'Whoever taps first'));
-        Rich::editInline($imid, self::header($s) . L("👉 نوبت: {$turn}\n<i>روی هر خونه‌ی یه ستون بزنی،\nسکه میفته اون ستون.</i>", "👉 Turn: {$turn}\n<i>Tap any cell in a column\nand the disc drops into that column.</i>") . GameKit::resignNote($s), self::board($s['board'], true, $s));
+        Rich::editInline($imid, self::header($s) . ($note ?? L("👉 نوبت: {$turn}\n<i>روی هر خونه‌ی یه ستون بزنی،\nسکه میفته اون ستون.</i>", "👉 Turn: {$turn}\n<i>Tap any cell in a column\nand the disc drops into that column.</i>")) . GameKit::resignNote($s), self::board($s['board'], true, $s));
     }
 
     public static function onCallback(array $cq, string $data, string $imid): void
@@ -191,6 +371,11 @@ final class ConnectFour
             }
         }
 
+        if ($s['mode'] === 'bot' && $s['turn'] !== 'R') {
+            $tg->answer($cq, L('⏳ نوبت تو نیست', '⏳ It’s not your turn'));
+            return;
+        }
+
         $row = self::drop($s['board'], $col);
         if ($row === null) {
             $tg->answer($cq, L('🈵 این ستون پره', '🈵 This column is full'));
@@ -199,13 +384,32 @@ final class ConnectFour
         $s['board'][$row * self::COLS + $col] = $s['turn'];
         unset($s['resign_ask']);
 
-        if (self::winner($s['board'])[0] === null) {
-            if ($s['mode'] === 'bot') {
-                $bc                                      = self::botMove($s['board']);
-                $s['board'][self::drop($s['board'], $bc) * self::COLS + $bc] = 'Y';
-            } else {
-                $s['turn'] = $s['turn'] === 'R' ? 'Y' : 'R';
+        if ($s['mode'] === 'bot' && self::winner($s['board'])[0] === null) {
+            $s['turn'] = 'Y';
+            GameKit::save($imid, $s);
+            self::render($imid, $s, self::thinking());
+            $tg->answer($cq);
+            $t0   = microtime(true);
+            $bc   = self::botMove($s['board']);
+            $left = random_int(self::BOT_THINK[0], self::BOT_THINK[1]) / 1000 - (microtime(true) - $t0);
+            if ($left > 0) {
+                usleep((int) ($left * 1000000));
             }
+            $s = GameKit::load($imid);
+            if ($s === null || ($s['status'] ?? '') !== 'playing') {
+                return;
+            }
+            $s['board'][self::drop($s['board'], $bc) * self::COLS + $bc] = 'Y';
+            $s['turn'] = 'R';
+            if (self::winner($s['board'])[0] !== null) {
+                $s['status'] = 'over';
+            }
+            GameKit::save($imid, $s);
+            self::render($imid, $s);
+            return;
+        }
+        if (self::winner($s['board'])[0] === null) {
+            $s['turn'] = $s['turn'] === 'R' ? 'Y' : 'R';
         }
         if (self::winner($s['board'])[0] !== null) {
             $s['status'] = 'over';

@@ -37,7 +37,8 @@ final class TicTacToe
         return [];
     }
 
-    private const SLIP = 20;
+    private const SLIP = 25;
+    private const BOT_THINK = [1200, 2200];
 
     private static function score(array $b, string $turn, int $depth): int
     {
@@ -115,7 +116,12 @@ final class TicTacToe
             . '❌ ' . GameKit::name($s['p1']) . '  vs  ⭕ ' . GameKit::name($s['p2'] ?? null, L('❔ منتظر حریف', '❔ Waiting for opponent')) . "\n" . divider() . "\n";
     }
 
-    private static function render(string $imid, array $s): void
+    private static function thinking(): string
+    {
+        return L('🤖 نالین داره فکر می‌کنه...', '🤖 Nullin is thinking...');
+    }
+
+    private static function render(string $imid, array $s, ?string $note = null): void
     {
         $tg = App::tg();
         if ($s['status'] === 'over') {
@@ -126,7 +132,7 @@ final class TicTacToe
             return;
         }
         $turn = $s['turn'] === 'X' ? '❌ ' . GameKit::name($s['p1']) : '⭕ ' . GameKit::name($s['p2'] ?? null, L('هر کی اول بزنه', 'Whoever taps first'));
-        Rich::editInline($imid, self::header($s) . L("👉 نوبت: {$turn}", "👉 Turn: {$turn}") . GameKit::resignNote($s), self::board($s['board'], true, $s));
+        Rich::editInline($imid, self::header($s) . ($note ?? L("👉 نوبت: {$turn}", "👉 Turn: {$turn}")) . GameKit::resignNote($s), self::board($s['board'], true, $s));
     }
 
     public static function onCallback(array $cq, string $data, string $imid): void
@@ -190,6 +196,10 @@ final class TicTacToe
                 return;
             }
         }
+        if ($s['mode'] === 'bot' && $s['turn'] !== 'X') {
+            $tg->answer($cq, L('⏳ نوبت تو نیست', '⏳ It’s not your turn'));
+            return;
+        }
         if ($s['board'][$i] !== '') {
             $tg->answer($cq, L('🈵 این خونه پره', '🈵 This cell is taken'));
             return;
@@ -197,12 +207,32 @@ final class TicTacToe
 
         $s['board'][$i] = $s['turn'];
         unset($s['resign_ask']);
-        if (self::winner($s['board']) === null) {
-            if ($s['mode'] === 'bot') {
-                $s['board'][self::botMove($s['board'])] = 'O';
-            } else {
-                $s['turn'] = $s['turn'] === 'X' ? 'O' : 'X';
+        if ($s['mode'] === 'bot' && self::winner($s['board']) === null) {
+            $s['turn'] = 'O';
+            GameKit::save($imid, $s);
+            self::render($imid, $s, self::thinking());
+            $tg->answer($cq);
+            $t0   = microtime(true);
+            $mv   = self::botMove($s['board']);
+            $left = random_int(self::BOT_THINK[0], self::BOT_THINK[1]) / 1000 - (microtime(true) - $t0);
+            if ($left > 0) {
+                usleep((int) ($left * 1000000));
             }
+            $s = GameKit::load($imid);
+            if ($s === null || ($s['status'] ?? '') !== 'playing') {
+                return;
+            }
+            $s['board'][$mv] = 'O';
+            $s['turn']       = 'X';
+            if (self::winner($s['board']) !== null) {
+                $s['status'] = 'over';
+            }
+            GameKit::save($imid, $s);
+            self::render($imid, $s);
+            return;
+        }
+        if (self::winner($s['board']) === null) {
+            $s['turn'] = $s['turn'] === 'X' ? 'O' : 'X';
         }
         if (self::winner($s['board']) !== null) {
             $s['status'] = 'over';
