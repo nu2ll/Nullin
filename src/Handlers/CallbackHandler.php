@@ -22,12 +22,24 @@ final class CallbackHandler
         $data = (string) ($cq['data'] ?? '');
         $imid = $cq['inline_message_id'] ?? null;
         $uid  = (int) ($cq['from']['id'] ?? 0);
+        GameKit::$gid   = null;
+        GameKit::$guest = false;
 
         // Games started with /games live in a normal chat message: give it a virtual inline id
         // so the game classes (which are keyed by inline_message_id) work unchanged.
         if (!$imid && isset(self::GAMES[strstr($data, ':', true) ?: $data]) && isset($cq['message']['chat']['id'], $cq['message']['message_id'])) {
             $imid = GamesMenu::vid($cq['message']['chat']['id'], (int) $cq['message']['message_id']);
             GameKit::$chat = true;
+        }
+
+        $tilde = strrpos($data, '~');
+        if ($tilde !== false && in_array(strstr($data, ':', true) ?: '', GameKit::TAGGED, true)) {
+            $home = GameKit::home(substr($data, $tilde + 1));
+            $data = substr($data, 0, $tilde);
+            if ($home !== null) {
+                $imid = $home;
+                GameKit::$guest = true;
+            }
         }
 
         // Display-only buttons. 'aiq:' / 'trq:' are the old AI/translate placeholder buttons that may

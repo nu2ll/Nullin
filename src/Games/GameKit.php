@@ -4,16 +4,57 @@ final class GameKit
 {
     public const NS = 'games';
 
+    public const TAGGED = ['ttt', 'c4', 'rps', 'math', 'mem', 'dab', 'chess'];
+
+    public static ?string $gid = null;
+
+    public static bool $guest = false;
+
     public static function load(string $imid): ?array
     {
         $s = Store::get(self::NS, $imid);
-        return is_array($s) ? $s : null;
+        if (is_array($s)) {
+            self::$gid = isset($s['gid']) ? (string) $s['gid'] : null;
+            return $s;
+        }
+        return null;
     }
 
     public static function save(string $imid, array $s): void
     {
         $s['bot'] = App::botIndex();
+        if (!empty($s['guest']) && empty($s['gid'])) {
+            $s['gid'] = bin2hex(random_bytes(4));
+            Store::set('gameid', $s['gid'], $imid);
+        }
+        self::$gid = !empty($s['guest']) ? (string) $s['gid'] : null;
         Store::set(self::NS, $imid, $s);
+    }
+
+    public static function home(string $gid): ?string
+    {
+        $h = Store::get('gameid', $gid);
+        return is_string($h) && $h !== '' ? $h : null;
+    }
+
+    public static function tag(?array $kb): ?array
+    {
+        if (self::$gid === null || $kb === null) {
+            return $kb;
+        }
+        foreach ($kb['inline_keyboard'] ?? [] as $i => $row) {
+            foreach ($row as $j => $b) {
+                $d = (string) ($b['callback_data'] ?? '');
+                if ($d === '' || str_contains($d, '~')) {
+                    continue;
+                }
+                $pre = strstr($d, ':', true);
+                if ($pre !== false && in_array($pre, self::TAGGED, true) && strlen($d) + strlen(self::$gid) + 1 <= 64) {
+                    $kb['inline_keyboard'][$i][$j]['callback_data'] = $d . '~' . self::$gid;
+                }
+            }
+        }
+        return $kb;
     }
 
     public static function player(array $from): array
@@ -23,7 +64,7 @@ final class GameKit
 
     public static function fresh(string $game, array $creator, array $extra = []): array
     {
-        return ['game' => $game, 'status' => 'mode', 'p1' => $creator, 'p2' => null, 'lang' => Lang::get()] + $extra;
+        return ['game' => $game, 'status' => 'mode', 'p1' => $creator, 'p2' => null, 'lang' => Lang::get()] + (self::$guest ? ['guest' => true] : []) + $extra;
     }
 
     public static function ensure(string $imid, string $game, array $from, array $extra = []): array

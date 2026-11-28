@@ -121,6 +121,7 @@ final class GamesMenu
         $vid = $imid ?? self::vid($chatId, $mid);
         // The list is no longer a private menu: from here on the opponent has to be able to tap it.
         Store::delete('menuowner', $imid !== null ? 'i:' . $imid : "{$chatId}:{$mid}");
+        GameKit::$guest = $imid !== null;
         GameKit::save($vid, GameKit::fresh($key, GameKit::player($cq['from'])));
         $cls = self::GAMES[$key];
         GameKit::$chat = true;

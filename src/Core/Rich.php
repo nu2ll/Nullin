@@ -188,6 +188,7 @@ final class Rich
     public static function editInline(string $inlineId, string $html, ?array $kb = null, ?string $img = null, bool $isHtml = true, ?array $preview = null, ?bool $rtl = null): ?array
     {
         $tg   = App::tg();
+        $kb   = GameKit::tag($kb);
         $body = $isHtml ? $html : h($html);
         if (self::usable($kb)) {
             return $tg->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($body, $kb, $img, $rtl)], 10);
