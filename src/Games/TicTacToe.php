@@ -37,25 +37,59 @@ final class TicTacToe
         return [];
     }
 
+    private const SLIP = 20;
+
+    private static function score(array $b, string $turn, int $depth): int
+    {
+        $w = self::winner($b);
+        if ($w === 'O') {
+            return 10 - $depth;
+        }
+        if ($w === 'X') {
+            return $depth - 10;
+        }
+        if ($w === 'draw') {
+            return 0;
+        }
+        $best = $turn === 'O' ? -100 : 100;
+        foreach (array_keys($b, '', true) as $c) {
+            $b[$c] = $turn;
+            $v     = self::score($b, $turn === 'O' ? 'X' : 'O', $depth + 1);
+            $b[$c] = '';
+            $best  = $turn === 'O' ? max($best, $v) : min($best, $v);
+        }
+        return $best;
+    }
+
     private static function botMove(array $b): int
     {
         $empty = array_keys($b, '', true);
-        foreach (['O', 'X'] as $i => $mark) {
-            if ($i === 1 && random_int(1, 100) > 45) {
+        $best  = [];
+        $top   = -100;
+        foreach ($empty as $c) {
+            $copy     = $b;
+            $copy[$c] = 'O';
+            $v        = self::score($copy, 'X', 1);
+            if ($v > $top) {
+                $top  = $v;
+                $best = [$c];
+            } elseif ($v === $top) {
+                $best[] = $c;
+            }
+        }
+        $must = false;
+        foreach ($empty as $c) {
+            $copy     = $b;
+            $copy[$c] = 'X';
+            if (self::winner($copy) === 'X') {
+                $must = true;
                 break;
             }
-            foreach ($empty as $c) {
-                $copy     = $b;
-                $copy[$c] = $mark;
-                if (self::winner($copy) === $mark) {
-                    return $c;
-                }
-            }
         }
-        if (in_array(4, $empty, true) && random_int(0, 1)) {
-            return 4;
+        if ($top < 9 && !$must && random_int(1, 100) <= self::SLIP) {
+            return $empty[array_rand($empty)];
         }
-        return $empty[array_rand($empty)];
+        return $best[array_rand($best)];
     }
 
     private static function board(array $b, bool $active, array $s = []): array
