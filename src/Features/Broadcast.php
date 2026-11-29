@@ -64,7 +64,8 @@ final class Broadcast
             self::del($chat, (int) $other['m']);
         }
         Store::delete('ck_wait', (string) $uid);
-        $r   = Rich::send($chat, '📣', self::keyboard('c', $src !== null));
+        // پیام عادی (نه ریچ): فقط پیام همگانی و کوکی استثنا هستن
+        $r   = App::tg()->send($chat, '📣', ['reply_markup' => self::keyboard('c', $src !== null)]);
         $mid = (int) ($r['result']['message_id'] ?? 0);
         Store::set(self::NS, (string) $uid, ['m' => $mid, 'at' => time(), 'mode' => 'c'] + ($src !== null ? ['src' => $src] : []));
     }
@@ -112,8 +113,12 @@ final class Broadcast
             });
         }
         logInfo('broadcast', "ok={$ok} fail={$fail}");
-        $rid = Rich::replyWithButton(['chat' => ['id' => $chat], 'message_id' => $srcMid], fa($ok) . '✔️' . fa($fail) . '✖️', 'Nullin', 'noop', null);
-        Store::set('bc_last', (string) $uid, ['s' => $srcMid, 'r' => (int) $rid]);
+        $rr  = $tg->send($chat, fa($ok) . '✔️' . fa($fail) . '✖️', [
+            'reply_markup'     => ikb([[btn('Nullin', 'noop', null)]]),
+            'reply_parameters' => ['message_id' => $srcMid, 'allow_sending_without_reply' => true],
+        ]);
+        $rid = (int) ($rr['result']['message_id'] ?? 0);
+        Store::set('bc_last', (string) $uid, ['s' => $srcMid, 'r' => $rid]);
     }
 
     public static function command(array $msg): void
@@ -160,7 +165,7 @@ final class Broadcast
         if (in_array($data, ['bc:m:c', 'bc:m:f', 'bc:m:g', 'bc:m:gc', 'bc:m:gf', 'bc:m:b'], true)) {
             $w = self::waiting($uid);
             if ($w === null) {
-                $tg->answer($cq, L('⌛️ این پیام منقضی شده؛ دوباره /broadcast بزن', '⌛️ This message has expired; send /broadcast again'));
+                $tg->answer($cq);
                 return;
             }
             $mode = substr($data, 5);
@@ -174,7 +179,7 @@ final class Broadcast
                 return;
             }
             if (!empty($w['src']) && $chat !== null) {
-                $tg->answer($cq, L('📣 دارم می‌فرستم...', '📣 Sending...'));
+                $tg->answer($cq);
                 self::dispatch($chat, $uid, (int) $w['src'], (int) ($w['m'] ?? 0), $mode);
                 return;
             }
@@ -184,7 +189,7 @@ final class Broadcast
             if ($chat !== null && $mid > 0) {
                 $tg->call('editMessageReplyMarkup', ['chat_id' => $chat, 'message_id' => $mid, 'reply_markup' => self::keyboard($mode, false, $mode === 'gc' || $mode === 'gf')], 8);
             }
-            $tg->answer($cq, ['c' => L('📤 ارسال عادی انتخاب شد', '📤 Normal send selected'), 'f' => L('↪️ فوروارد انتخاب شد', '↪️ Forward selected'), 'gc' => L('👥 گروه‌ها: ارسال عادی', '👥 Groups: normal send'), 'gf' => L('👥 گروه‌ها: فوروارد', '👥 Groups: forward')][$mode]);
+            $tg->answer($cq);
             return;
         }
         if ($data === 'bc:x') {

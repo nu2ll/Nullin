@@ -999,32 +999,6 @@ final class AI
         return mb_strlen($text) > $room ? mb_substr($text, 0, $room - 1) . '…' : $text;
     }
 
-    public static function chunks(string $text, int $limit = 4096): array
-    {
-        $out  = [];
-        $rest = $text;
-        while (mb_strlen($rest) > $limit) {
-            $head = mb_substr($rest, 0, $limit);
-            $at   = $limit;
-            foreach (["\n\n", "\n", ' '] as $sep) {
-                $p = mb_strrpos($head, $sep);
-                if ($p !== false && $p >= (int) ($limit * 0.6)) {
-                    $at = $p;
-                    break;
-                }
-            }
-            $piece = rtrim(mb_substr($rest, 0, $at));
-            $rest  = ltrim(mb_substr($rest, $at), "\n ");
-            if (substr_count($piece, '```') % 2 === 1) {
-                $piece .= "\n```";
-                $rest   = "```\n" . $rest;
-            }
-            $out[] = $piece;
-        }
-        $out[] = $rest;
-        return $out;
-    }
-
     public static function toHtml(string $text): string
     {
         $parts = preg_split('/```[a-zA-Z0-9_+\-]*\n?(.*?)```/su', $text, -1, PREG_SPLIT_DELIM_CAPTURE);

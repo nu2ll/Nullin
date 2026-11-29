@@ -12,7 +12,6 @@ final class LiveReply
     const WAIT_TEXT_EN = 'Nullin is thinking';
 
     private array $ids    = [];
-    private array $sent   = [];
     private string $mode  = 'wait';
     private int $lastLen  = 0;
     private int $lastTyping = 0;
@@ -417,7 +416,6 @@ final class LiveReply
             App::tg()->call('deleteMessage', ['chat_id' => $this->msg['chat']['id'], 'message_id' => $id], 8);
         }
         $this->ids     = [];
-        $this->sent    = [];
         $this->mode    = 'wait';
         $this->lastLen = 0;
     }
@@ -469,8 +467,8 @@ final class LiveReply
 
     private function show(string $body): void
     {
-        $chunked = $this->imid === null && $this->head === '';
-        $text    = AI::clean($body, $chunked ? PHP_INT_MAX : 4094 - AI::visible($this->head));
+        $plain = $this->imid === null && $this->head === '';
+        $text  = AI::clean($body, $plain ? PHP_INT_MAX : 4094 - AI::visible($this->head));
         if ($text === '') {
             return;
         }
@@ -481,18 +479,10 @@ final class LiveReply
         $this->lastLen = $len;
 
         if ($this->draft) {
-            if ($len > 3500) {
-                $text = mb_substr($text, -3500);
-            }
             if (substr_count($text, '```') % 2 === 1) {
                 $text .= "\n```";
             }
             $this->sendRichText($text);
-            return;
-        }
-
-        if ($chunked) {
-            $this->sync($text, false);
             return;
         }
 
@@ -516,9 +506,7 @@ final class LiveReply
 
     private function sync(string $text, bool $final): bool
     {
-        $tg    = App::tg();
-        $parts = AI::chunks($text);
-        $last  = count($parts) - 1;
+        $tg = App::tg();
 
         if ($final && $this->richMsg && isset($this->ids[0])) {
             $mid = (int) $this->ids[0];
@@ -529,8 +517,7 @@ final class LiveReply
             ], 10);
             if (!empty($r['ok']) || stripos((string) ($r['description'] ?? ''), 'not modified') !== false) {
                 Rich::mark((int) $this->msg['chat']['id'], $mid);
-                $this->ids  = [0 => $mid];
-                $this->sent = [];
+                $this->ids = [0 => $mid];
                 return true;
             }
             return false;
@@ -544,33 +531,14 @@ final class LiveReply
             foreach ($this->ids as $old) {
                 $tg->call('deleteMessage', ['chat_id' => $this->msg['chat']['id'], 'message_id' => $old], 8);
             }
-            $this->ids  = [0 => $rid];
-            $this->sent = [];
+            $this->ids = [0 => $rid];
             return true;
         }
 
-        foreach ($parts as $i => $part) {
-            if (substr_count($part, '```') % 2 === 1) {
-                $part .= "\n```";
-            }
-            $html = AI::toHtml($part) . ($i === $last && !$final && mb_strlen($part) <= 4094 ? ' ▍' : '');
-            if (($this->sent[$i] ?? null) === $html) {
-                continue;
-            }
-            if (!isset($this->ids[$i])) {
-                $r = Rich::notice($this->msg, $html);
-                if (empty($r['ok']) || !isset($r['result']['message_id'])) {
-                    return false;
-                }
-                $this->ids[$i] = (int) $r['result']['message_id'];
-            } else {
-                $r = $i === 0 ? $this->editMsg($this->ids[0], $html) : AnswerButtons::editHtmlRich((int) $this->msg['chat']['id'], (int) $this->ids[$i], $html);
-                if (empty($r['ok']) && stripos((string) ($r['description'] ?? ''), 'not modified') === false) {
-                    return false;
-                }
-            }
-            $this->sent[$i] = $html;
+        if (!isset($this->ids[0])) {
+            return false;
         }
-        return true;
+        $r = $this->editMsg($this->ids[0], AI::toHtml(AI::fit($text)));
+        return !empty($r['ok']) || stripos((string) ($r['description'] ?? ''), 'not modified') !== false;
     }
 }

@@ -554,14 +554,11 @@ final class Assistant
         }
 
         $lastId = 0;
-        $chunks = 1;
         if (!$live || !$live->finish($shown)) {
             self::typing($chatId, $shown);
-            $chunks = count(AI::chunks($shown));
             $lastId = self::send($msg, $shown);
         } else {
             $ids    = $live->ids();
-            $chunks = max(1, count($ids));
             foreach ($ids as $mid) {
                 AI::markMsg($chatId, $mid);
             }
@@ -574,7 +571,6 @@ final class Assistant
                 'q'  => $text,
                 'a'  => $answer,
                 'mc' => count($parts),
-                'n'  => $chunks,
                 'o'  => (int) $msg['message_id'],
                 'sr' => $searched ? 1 : 0,
                 'vo' => $voiceIn ? 1 : 0,
@@ -671,13 +667,10 @@ final class Assistant
             }
 
             $lastId = 0;
-            $chunks = 1;
             if (!$live->finish($answer)) {
-                $chunks = count(AI::chunks($answer));
                 $lastId = self::send($origMsg, $answer);
             } else {
                 $ids    = $live->ids();
-                $chunks = max(1, count($ids));
                 foreach ($ids as $id) {
                     AI::markMsg($chatId, $id);
                 }
@@ -691,7 +684,6 @@ final class Assistant
                     'q'  => $text,
                     'a'  => $answer,
                     'mc' => (int) ($rec['mc'] ?? 0),
-                    'n'  => $chunks,
                     'o'  => $origId,
                     'sr' => $searched ? 1 : 0,
                     'vo' => $voiceIn ? 1 : 0,
@@ -797,7 +789,6 @@ final class Assistant
                 return;
             }
 
-            $chunks = AI::chunks($answer);
             $newMid = $mid;
             $edited = false;
             $isRich = false;
@@ -816,7 +807,6 @@ final class Assistant
                 'q'  => (string) $rec['q'],
                 'a'  => $answer,
                 'mc' => (int) ($rec['mc'] ?? 0),
-                'n'  => count($chunks),
                 'o'  => $origId,
                 'sr' => $searched ? 1 : 0,
                 'vo' => $voiceLeft ? 0 : 1,

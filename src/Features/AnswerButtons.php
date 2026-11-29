@@ -256,7 +256,7 @@ final class AnswerButtons
         $rec['b'] = App::botIndex();
         if ($withMarkup) {
             $rows = !empty($rec['f']) ? self::retryRows() : self::rows(!empty($rec['sr']), empty($rec['vo']), !empty($rec['ns']));
-            $rich = ($rows !== '' || self::hasSources((string) $rec['a'])) && $fits && empty($rec['k']) && (Rich::was($chatId, $mid) || (int) ($rec['n'] ?? 1) <= 1)
+            $rich = ($rows !== '' || self::hasSources((string) $rec['a'])) && $fits && empty($rec['k'])
                 && self::editRich($chatId, $mid, (string) $rec['a'], $rows, !empty($rec['vo']));
             $rec['rc'] = $rich ? 1 : 0;
             Store::set(self::NS, $chatId . ':' . $mid, $rec);

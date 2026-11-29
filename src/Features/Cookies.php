@@ -65,7 +65,8 @@ final class Cookies
             self::del($chat, (int) $other['m']);
         }
         Store::delete('bc_wait', (string) $uid);
-        $r   = Rich::send($chat, '🍪', self::keyboard());
+        // پیام عادی (نه ریچ): فقط پیام همگانی و کوکی استثنا هستن
+        $r   = App::tg()->send($chat, '🍪', ['reply_markup' => self::keyboard()]);
         $mid = (int) ($r['result']['message_id'] ?? 0);
         Store::set(self::NS, (string) $uid, ['m' => $mid, 'at' => time()]);
     }
