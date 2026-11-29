@@ -326,6 +326,11 @@ final class AnswerButtons
 
         $late = $act === 'v' || $act === 's';
         if (!$late) {
+            $recOwner = is_array($rec) ? (int) ($rec['u'] ?? 0) : 0;
+            if ($recOwner !== 0 && $recOwner !== $uid) {
+                $tg->answer($cq, (L("🙅 این دکمه مال کسیه که\nدرخواست داده؛", "🙅 This button belongs to whoever\nasked;") . "\n" . L('خودت درخواست بده 🙂', 'ask for your own 🙂')));
+                return;
+            }
             $tg->answer($cq);
         }
         if (!is_array($rec) || trim((string) ($rec['a'] ?? '')) === '') {
@@ -368,7 +373,7 @@ final class AnswerButtons
             case 'v':
                 $owner = (int) ($rec['u'] ?? 0);
                 if (($owner !== 0 && $owner !== $uid) || !empty($rec['vo']) || !self::lock($key, 'v')) {
-                    $tg->answer($cq);
+                    $tg->answer($cq, ($owner !== 0 && $owner !== $uid) ? (L("🙅 این دکمه مال کسیه که\nدرخواست داده؛", "🙅 This button belongs to whoever\nasked;") . "\n" . L('خودت درخواست بده 🙂', 'ask for your own 🙂')) : L('🔊 ویس این پیام قبلاً ساخته شده یا در حال ساخته شدنه', '🔊 The voice for this message is already made or being made'));
                     return;
                 }
                 $rec['vo'] = 1;
@@ -387,7 +392,7 @@ final class AnswerButtons
             case 's':
                 $owner = (int) ($rec['u'] ?? 0);
                 if (($owner !== 0 && $owner !== $uid) || !empty($rec['ns']) || !WebSearch::available() || !empty($rec['sr']) || !self::lock($key, 's')) {
-                    $tg->answer($cq);
+                    $tg->answer($cq, ($owner !== 0 && $owner !== $uid) ? (L("🙅 این دکمه مال کسیه که\nدرخواست داده؛", "🙅 This button belongs to whoever\nasked;") . "\n" . L('خودت درخواست بده 🙂', 'ask for your own 🙂')) : L('🔎 جستجو برای این پیام الان ممکن نیست یا قبلاً انجام شده', '🔎 Search for this message isn\'t available right now or was already done'));
                     return;
                 }
                 try {
@@ -409,11 +414,11 @@ final class AnswerButtons
         $retry = $data === 'ab:r';
 
         if (!Switches::on('ai') || ($data !== 'ab:s' && !$retry)) {
-            $tg->answer($cq);
+            $tg->answer($cq, L('🧰 این ابزار فعلاً خاموشه.', '🧰 This tool is switched off right now.'));
             return;
         }
         if (!is_array($rec) || trim((string) ($rec['a'] ?? '')) === '' || trim((string) ($rec['q'] ?? '')) === '') {
-            $tg->answer($cq);
+            $tg->answer($cq, L("⌛️ این پیام منقضی شده؛ دوباره درخواست بده", "⌛️ This message has expired; ask again"));
             $rm();
             return;
         }
@@ -421,7 +426,7 @@ final class AnswerButtons
         $uid   = (int) ($cq['from']['id'] ?? 0);
         $act   = $retry ? 'r' : 's';
         if (($owner !== 0 && $owner !== $uid) || ($retry ? empty($rec['f']) : !WebSearch::available()) || !self::lock($key, $act)) {
-            $tg->answer($cq);
+            $tg->answer($cq, ($owner !== 0 && $owner !== $uid) ? (L("🙅 این دکمه مال کسیه که\nدرخواست داده؛", "🙅 This button belongs to whoever\nasked;") . "\n" . L('خودت درخواست بده 🙂', 'ask for your own 🙂')) : L('⏳ این کار قبلاً انجام شده یا در حال انجامه', '⏳ This was already done or is in progress'));
             return;
         }
 

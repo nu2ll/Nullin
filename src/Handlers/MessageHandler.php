@@ -30,6 +30,7 @@ final class MessageHandler
             Users::touch($from, str_starts_with($text, '/start'));
         } else {
             Roast::see($from);
+            Chats::see($msg['chat']);
         }
         if (isset($msg['reply_to_message']['from'])) {
             Roast::see($msg['reply_to_message']['from']);
@@ -361,7 +362,7 @@ final class MessageHandler
                 return true;
 
             case 'wiki':
-                $args === '' ? $tg->reply($msg, Ui::guide('wiki')) : Wiki::reply($msg, $args);
+                $args === '' ? Rich::replyTo($msg, Ui::guide('wiki')) : Wiki::reply($msg, $args);
                 return true;
 
             case 'giveaway':
@@ -383,14 +384,14 @@ final class MessageHandler
 
             case 'image':
                 if ($args === '') {
-                    $tg->reply($msg, Ui::guide('image'));
+                    Rich::replyTo($msg, Ui::guide('image'));
                 } else {
                     ImageGen::handle($msg, $args);
                 }
                 return true;
 
             case 'font':
-                $tg->reply($msg, $args === '' ? Ui::guide('font') : Fonts::listText($args));
+                Rich::replyTo($msg, $args === '' ? Ui::guide('font') : Fonts::listText($args));
                 return true;
 
             case 'translate':
@@ -406,13 +407,10 @@ final class MessageHandler
                 }
                 $photo = $res['avatar'] !== null ? LinkCheck::avatarBytes($res['avatar']) : null;
                 if ($photo !== null) {
-                    $plain = html_entity_decode(strip_tags($res['text']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                    if (mb_strlen($plain) <= 1000 && $tg->sendPhotoBytes($chatId, $photo, $res['text'], (int) $msg['message_id'])) {
-                        return true;
-                    }
-                    $tg->sendPhotoBytes($chatId, $photo, '', (int) $msg['message_id']);
+                    $tg->sendPhotoBytes($chatId, $photo, $res['text'], (int) $msg['message_id']);
+                    return true;
                 }
-                $tg->reply($msg, $res['text'], ['link_preview_options' => ['is_disabled' => true]]);
+                Rich::replyTo($msg, $res['text']);
                 return true;
 
             case 'stats':
@@ -425,7 +423,7 @@ final class MessageHandler
                 foreach (Users::topEvents(1, 8) as $e) {
                     $top .= "\n• <code>" . h($e['event']) . '</code>: ' . $n($e['hits']);
                 }
-                $tg->reply($msg, L("📊 <b>آمار نالین</b>\n\n", "📊 <b>Nullin stats</b>\n\n")
+                Rich::replyTo($msg, L("📊 <b>آمار نالین</b>\n\n", "📊 <b>Nullin stats</b>\n\n")
                     . L('👥 کل کاربرها: ', '👥 Total users: ') . $n($u['total'] ?? 0) . "\n"
                     . L('🆕 جدید امروز: ', '🆕 New today: ') . $n($u['new_today'] ?? 0) . "\n"
                     . L('🔥 فعال ۲۴ ساعت: ', '🔥 Active 24h: ') . $n($u['day'] ?? 0) . L(' · ۷ روز: ', ' · 7 days: ') . $n($u['week'] ?? 0) . "\n"
@@ -447,7 +445,7 @@ final class MessageHandler
                 if (!App::isAdmin((int) $from['id'])) {
                     return false;
                 }
-                $tg->reply($msg, AI::quotaReport());
+                Rich::replyTo($msg, AI::quotaReport());
                 return true;
 
             case 'backup':
@@ -455,7 +453,7 @@ final class MessageHandler
                     return false;
                 }
                 $r = Backup::push('manual');
-                $tg->reply($msg, str_starts_with($r, 'ok') ? L('✅ بکاپ تو گیت‌هاب ذخیره شد.', '✅ Backup saved to GitHub.') : L("❌ بکاپ نشد.\n<code>", "❌ Backup failed.\n<code>") . h($r) . '</code>');
+                Rich::replyTo($msg, str_starts_with($r, 'ok') ? L('✅ بکاپ تو گیت‌هاب ذخیره شد.', '✅ Backup saved to GitHub.') : L("❌ بکاپ نشد.\n<code>", "❌ Backup failed.\n<code>") . h($r) . '</code>');
                 return true;
 
             case 'cookies':
@@ -480,7 +478,7 @@ final class MessageHandler
                 }
                 if ($cmd === 'banned') {
                     $ids = Ban::all();
-                    $tg->reply($msg, $ids
+                    Rich::replyTo($msg, $ids
                         ? L('⛔ <b>بن‌شده‌ها (', '⛔ <b>Banned (') . fa(count($ids)) . "):</b>\n" . implode("\n", array_map(static fn($i) => '• <code>' . $i . '</code>', array_slice($ids, 0, 50)))
                         : L('هیچ‌کس بن نیست 👌', 'Nobody is banned 👌'));
                     return true;
@@ -504,9 +502,9 @@ final class MessageHandler
                 $row = ($r && (int) $r['id'] === $tid) ? ['name' => userName($r), 'username' => $r['username'] ?? null] : Db::row('SELECT name, username FROM users WHERE id = ?', [$tid]);
                 $who = userTag($tid, (string) ($row['name'] ?? ''), $row['username'] ?? null);
                 if ($cmd === 'ban') {
-                    $tg->reply($msg, Ban::add($tid, (int) $from['id']) ? L("کاربر {$who} از ربات نالین بن شد.", "User {$who} was banned from Nullin.") : L('🙅 ادمین رو نمی‌شه بن کرد.', '🙅 Admins can\'t be banned.'));
+                    Rich::replyTo($msg, Ban::add($tid, (int) $from['id']) ? L("کاربر {$who} از ربات نالین بن شد.", "User {$who} was banned from Nullin.") : L('🙅 ادمین رو نمی‌شه بن کرد.', '🙅 Admins can\'t be banned.'));
                 } else {
-                    $tg->reply($msg, Ban::remove($tid) ? L("کاربر {$who} از ربات نالین آنبن شد.", "User {$who} was unbanned from Nullin.") : L('این کاربر بن نبود.', 'This user wasn\'t banned.'));
+                    Rich::replyTo($msg, Ban::remove($tid) ? L("کاربر {$who} از ربات نالین آنبن شد.", "User {$who} was unbanned from Nullin.") : L('این کاربر بن نبود.', 'This user wasn\'t banned.'));
                 }
                 return true;
 
@@ -527,6 +525,11 @@ final class MessageHandler
         $type = $u['chat']['type'] ?? '';
         if (!in_array($type, ['group', 'supergroup'], true)) {
             return;
+        }
+        if (in_array($new, ['member', 'administrator'], true)) {
+            Chats::see($u['chat']);
+        } elseif (in_array($new, ['left', 'kicked'], true)) {
+            Chats::setActive((int) $u['chat']['id'], false);
         }
         if (in_array($new, ['member', 'administrator'], true) && in_array($old, ['left', 'kicked'], true)) {
             $r = Rich::send($u['chat']['id'], Ui::groupText(), Ui::groupKeyboard());

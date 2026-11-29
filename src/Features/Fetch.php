@@ -346,7 +346,7 @@ final class Fetch
         }
         $e = $job['items'][(int) $m[2]] ?? null;
         if (!is_array($e)) {
-            $tg->answer($cq);
+            $tg->answer($cq, L("⌛️ این پیام منقضی شده؛ دوباره درخواست بده", "⌛️ This message has expired; ask again"));
             return;
         }
         $tg->answer($cq, L('⏳ شروع شد', '⏳ Started'));

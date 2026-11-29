@@ -105,7 +105,7 @@ final class VoicePick
             return;
         }
         if ((int) $x[1] !== $uid) {
-            $tg->answer($cq);
+            $tg->answer($cq, (L("🙅 این دکمه مال کسیه که\nدرخواست داده؛", "🙅 This button belongs to whoever\nasked;") . "\n" . L('خودت درخواست بده 🙂', 'ask for your own 🙂')));
             return;
         }
 

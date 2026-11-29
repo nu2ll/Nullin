@@ -65,7 +65,7 @@ final class Cookies
             self::del($chat, (int) $other['m']);
         }
         Store::delete('bc_wait', (string) $uid);
-        $r   = App::tg()->send($chat, '🍪', ['reply_markup' => self::keyboard()]);
+        $r   = Rich::send($chat, '🍪', self::keyboard());
         $mid = (int) ($r['result']['message_id'] ?? 0);
         Store::set(self::NS, (string) $uid, ['m' => $mid, 'at' => time()]);
     }
@@ -168,7 +168,7 @@ final class Cookies
         $tg  = App::tg();
         $uid = (int) ($cq['from']['id'] ?? 0);
         if (!App::isAdmin($uid)) {
-            $tg->answer($cq);
+            $tg->answer($cq, L('🙅 آپدیت کوکی مخصوص ادمینه.', '🙅 Cookie update is for admins only.'));
             return;
         }
         if ($data === 'ck:x') {

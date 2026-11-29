@@ -218,11 +218,11 @@ final class Screenshot
         $rt   = (string) ($msg['reply_to_message']['text'] ?? $msg['reply_to_message']['caption'] ?? '');
         $p    = self::parse($q) ?? self::parse($rt);
         if ($p === null) {
-            trim($q) === '' ? $tg->reply($msg, Ui::guide('screenshot')) : Rich::notice($msg, self::notice('url'));
+            trim($q) === '' ? Rich::replyTo($msg, Ui::guide('screenshot')) : Rich::notice($msg, self::notice('url'));
             return true;
         }
         $tg->action($chat, 'upload_photo');
-        $st  = $tg->reply($msg, self::wait());
+        $st  = Rich::replyTo($msg, self::wait());
         $sid = (int) ($st['result']['message_id'] ?? 0);
         $fid = self::shot($p['url']);
         if ($fid === null) {

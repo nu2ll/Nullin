@@ -870,13 +870,13 @@ final class Assistant
             $source = trim((string) ($msg['reply_to_message']['text'] ?? $msg['reply_to_message']['caption'] ?? ''));
         }
         if ($source === '') {
-            $tg->reply($msg, Ui::guide('translate'));
+            Rich::replyTo($msg, Ui::guide('translate'));
             return;
         }
         $tg->action($msg['chat']['id'], 'typing');
         $out = AI::translateFast($source, $target !== '' ? $target : 'auto');
         if ($out) {
-            $tg->reply($msg, L("🌐 <b>ترجمه:</b>\n\n", "🌐 <b>Translation:</b>\n\n") . h($out));
+            Rich::replyTo($msg, L("🌐 <b>ترجمه:</b>\n\n", "🌐 <b>Translation:</b>\n\n") . h($out));
             return;
         }
         AnswerButtons::sendFail($msg, (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), [

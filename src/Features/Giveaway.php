@@ -844,25 +844,19 @@ final class Giveaway
         $inline = !empty($g['imid']);
         self::editPublic($g, self::resultText($g), $inline ? self::inlineKeyboard($g) : null);
         if ($won && !$inline) {
-            $tg->send($g['chat'], L("🎊 <b>برنده‌های قرعه‌کشی «" . h($g['prize']) . "»</b>\n\n", "🎊 <b>Winners of the “" . h($g['prize']) . "” giveaway</b>\n\n") . self::winnerList($won) . L("\n\nتبریک! 🥳", "\n\nCongratulations! 🥳"), [
-                'reply_parameters' => ['message_id' => (int) $g['msg'], 'allow_sending_without_reply' => true],
-            ]);
+            Rich::send($g['chat'], L("🎊 <b>برنده‌های قرعه‌کشی «" . h($g['prize']) . "»</b>\n\n", "🎊 <b>Winners of the “" . h($g['prize']) . "” giveaway</b>\n\n") . self::winnerList($won) . L("\n\nتبریک! 🥳", "\n\nCongratulations! 🥳"), null, (int) $g['msg']);
         }
         if ($won) {
             foreach ($won as $p) {
-                $tg->call('sendMessage', [
-                    'chat_id'    => $p['uid'],
-                    'text'       => L("🎉 <b>تبریک!</b>\n\nتو قرعه‌کشی «" . h($g['prize']) . '»' . ($inline ? '' : ' تو <b>' . h($g['title']) . '</b>') . " برنده شدی 🥳\nمنتظر پیام برگزارکننده باش.",
-                        "🎉 <b>Congratulations!</b>\n\nYou won the “" . h($g['prize']) . '” giveaway' . ($inline ? '' : ' in <b>' . h($g['title']) . '</b>') . " 🥳\nWait for a message from the organizer."),
-                    'parse_mode' => 'HTML',
-                ], 10);
+                Rich::sendHtml($p['uid'], L("🎉 <b>تبریک!</b>\n\nتو قرعه‌کشی «" . h($g['prize']) . '»' . ($inline ? '' : ' تو <b>' . h($g['title']) . '</b>') . " برنده شدی 🥳\nمنتظر پیام برگزارکننده باش.",
+                        "🎉 <b>Congratulations!</b>\n\nYou won the “" . h($g['prize']) . '” giveaway' . ($inline ? '' : ' in <b>' . h($g['title']) . '</b>') . " 🥳\nWait for a message from the organizer."));
             }
         }
         [$mc, $mm] = $g['mgr'] + [0, 0];
         if ($mc && $mm) {
             Rich::editMsg($mc, (int) $mm, self::managerText($g), self::managerKeyboard($g));
         } elseif ($inline) {
-            $tg->call('sendMessage', ['chat_id' => (int) $g['owner'], 'text' => self::resultText($g), 'parse_mode' => 'HTML'], 10);
+            Rich::sendHtml((int) $g['owner'], self::resultText($g));
         }
         logInfo('gw', "{$id} drawn: " . count($won) . '/' . $g['total']);
         return true;

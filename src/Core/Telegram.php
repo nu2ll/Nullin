@@ -216,7 +216,7 @@ final class Telegram
 
     public function alert(array $cq, string $text): void
     {
-        $this->answer($cq, $text, true);
+        $this->answer($cq, $text, false);
     }
 
     public function action(int|string $chatId, string $action = 'typing'): void

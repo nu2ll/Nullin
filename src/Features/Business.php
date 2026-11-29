@@ -383,10 +383,10 @@ final class Business
 
         $reply ??= L('الان مشکلی پیش اومد، بعداً دوباره پیام بدید.', 'Something went wrong right now; please message again later.');
         self::typing($cid, $chat, $reply);
-        $tg->call('sendMessage', [
+        $tg->call('sendRichMessage', [
             'chat_id'                => $chat,
             'business_connection_id' => $cid,
-            'text'                   => $reply,
+            'rich_message'           => ['markdown' => Rich::markdown($reply)],
             'reply_parameters'       => ['message_id' => $msg['message_id'], 'allow_sending_without_reply' => true],
         ]);
     }
@@ -582,7 +582,7 @@ final class Business
         }
         $f = (array) ($msg['from'] ?? []);
         $rlm = Lang::is('en') ? '' : "\u{200F}";
-        App::tg()->send((int) $conn['chat'], $rlm . L('✏️ <b>پیام ویرایش‌شده</b>', '✏️ <b>Edited message</b>') . "\n\n" . self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? '')) . "\n\n" . $rlm . L('قبل:', 'Before:') . "\n<blockquote>" . h($old['text']) . "</blockquote>\n" . $rlm . L('بعد:', 'After:') . "\n<blockquote>" . h(mb_substr($new, 0, 1500)) . '</blockquote>');
+        Rich::send((int) $conn['chat'], $rlm . L('✏️ <b>پیام ویرایش‌شده</b>', '✏️ <b>Edited message</b>') . "\n\n" . self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? '')) . "\n\n" . $rlm . L('قبل:', 'Before:') . "\n<blockquote>" . h($old['text']) . "</blockquote>\n" . $rlm . L('بعد:', 'After:') . "\n<blockquote>" . h(mb_substr($new, 0, 1500)) . '</blockquote>');
     }
 
     public static function onDeleted(array $d): void
@@ -616,10 +616,10 @@ final class Business
                     continue;
                 }
                 $head = L("🗑 <b>پیام پاک‌شده</b>", "🗑 <b>Deleted message</b>") . "\n\n" . self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''));
-                $tg->send($chat, $head);
+                Rich::send($chat, $head);
                 $r = $tg->call($media['method'], ['chat_id' => $chat] + $media['params'], 20);
                 if (empty($r['ok'])) {
-                    $tg->send($chat, '<blockquote>' . h($m['text']) . '</blockquote>');
+                    Rich::send($chat, '<blockquote>' . h($m['text']) . '</blockquote>');
                 }
                 continue;
             }
@@ -635,7 +635,7 @@ final class Business
             $capable = !in_array($media['method'], ['sendSticker', 'sendVideoNote'], true);
             $caption = $head . ($cap !== '' ? "\n<blockquote>" . h($cap) . '</blockquote>' : '');
             if (!$capable) {
-                $tg->send($chat, $head);
+                Rich::send($chat, $head);
             }
             $params = ['chat_id' => $chat, $media['field'] => $media['id']];
             if ($capable) {
@@ -643,11 +643,11 @@ final class Business
             }
             $r = $tg->call($media['method'], $params, 20);
             if (empty($r['ok'])) {
-                $tg->send($chat, $head . "\n<blockquote>" . h($m['text']) . '</blockquote>');
+                Rich::send($chat, $head . "\n<blockquote>" . h($m['text']) . '</blockquote>');
             }
         }
         if ($lines) {
-            $tg->send($chat, L("🗑 <b>پیام پاک‌شده</b>", "🗑 <b>Deleted message</b>") . "\n\n" . implode("\n\n", array_slice($lines, 0, 10)));
+            Rich::send($chat, L("🗑 <b>پیام پاک‌شده</b>", "🗑 <b>Deleted message</b>") . "\n\n" . implode("\n\n", array_slice($lines, 0, 10)));
         }
     }
 
@@ -745,7 +745,7 @@ final class Business
         $chatId = $cq['message']['chat']['id'] ?? null;
         $msgId  = $cq['message']['message_id'] ?? null;
         if ($chatId === null || $msgId === null || !Switches::on('business')) {
-            $tg->answer($cq);
+            $tg->answer($cq, L('🧰 این ابزار فعلاً خاموشه.', '🧰 This tool is switched off right now.'));
             return;
         }
         $back = [btn(L('🔙 برگشت', '🔙 Back'), 'bz:menu', null)];

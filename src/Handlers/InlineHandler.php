@@ -481,9 +481,7 @@ final class InlineHandler
             Weather::format($data),
             $kb
         );
-        if (Rich::usable($kb)) {
-            $article['input_message_content'] = Rich::inlineContentMd(Weather::richFormat($data), $kb);
-        }
+        $article['input_message_content'] = Rich::inlineContentMd(Weather::richFormat($data), $kb);
         self::answer([$article], 60, false);
     }
 

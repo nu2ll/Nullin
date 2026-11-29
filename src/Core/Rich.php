@@ -179,28 +179,13 @@ final class Rich
     public static function editHtml(int|string $chatId, int $mid, string $html, ?array $kb = null, ?string $img = null, ?bool $rtl = null): bool
     {
         $r = App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, $kb, $img, $rtl)], 10);
-        if (empty($r['ok']) && $img !== null && $img !== '' && stripos((string) ($r['description'] ?? ''), 'not modified') === false) {
-            $r = App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, $kb, null, $rtl)], 10);
-        }
         return !empty($r['ok']) || stripos((string) ($r['description'] ?? ''), 'not modified') !== false;
     }
 
     public static function editInline(string $inlineId, string $html, ?array $kb = null, ?string $img = null, bool $isHtml = true, ?array $preview = null, ?bool $rtl = null): ?array
     {
-        $tg   = App::tg();
-        $kb   = GameKit::tag($kb);
-        $body = $isHtml ? $html : h($html);
-        if (self::usable($kb)) {
-            return $tg->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($body, $kb, $img, $rtl)], 10);
-        }
-        $r = $tg->editInline($inlineId, $html, $kb, $isHtml, $preview);
-        if (empty($r['ok']) && !self::notModified($r) && !self::hasButtons($kb)) {
-            $r2 = $tg->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($body, null, $img, $rtl)], 10);
-            if (!empty($r2['ok'])) {
-                return $r2;
-            }
-        }
-        return $r;
+        $kb = GameKit::tag($kb);
+        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($isHtml ? $html : h($html), $kb, $img, $rtl)], 10);
     }
 
     public static function editInlinePhoto(string $inlineId, string $html, string $fileId, ?array $kb = null, ?bool $rtl = null): ?array
@@ -243,28 +228,11 @@ final class Rich
 
     public static function editMsg(int|string $chatId, int $mid, string $html, ?array $kb = null, ?string $img = null): ?array
     {
-        $tg = App::tg();
-        if (self::usable($kb)) {
-            return $tg->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, $kb, $img)], 10);
-        }
-        $r = $tg->editMessage($chatId, $mid, $html, $kb);
-        if (empty($r['ok']) && !self::notModified($r) && !self::hasButtons($kb)) {
-            $r2 = $tg->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, null, $img)], 10);
-            if (!empty($r2['ok'])) {
-                return $r2;
-            }
-        }
-        return $r;
+        return App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, $kb, $img)], 10);
     }
 
     public static function send(int|string $chatId, string $html, ?array $kb = null, ?int $replyTo = null, ?string $img = null, array $plain = [], ?bool $rtl = null): ?array
     {
-        if (self::hasButtons($kb) && !self::supports($kb)) {
-            return App::tg()->send($chatId, $html, ($replyTo ? ['reply_parameters' => ['message_id' => $replyTo, 'allow_sending_without_reply' => true]] : []) + ['reply_markup' => $kb] + $plain);
-        }
-        if (!self::hasButtons($kb) && $img === null) {
-            return App::tg()->send($chatId, $html, ($replyTo ? ['reply_parameters' => ['message_id' => $replyTo, 'allow_sending_without_reply' => true]] : []) + $plain);
-        }
         $r = self::sendHtml($chatId, $html, $replyTo, self::hasButtons($kb) ? $kb : null, $img, $rtl);
         if (!empty($r['ok']) && !empty($r['result']['message_id'])) {
             self::mark((int) ($r['result']['chat']['id'] ?? $chatId), (int) $r['result']['message_id']);

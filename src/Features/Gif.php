@@ -250,7 +250,7 @@ final class Gif
         $uid  = (int) ($msg['from']['id'] ?? 0);
         $q    = self::clean($q);
         if ($q === '') {
-            $tg->reply($msg, Ui::guide('gif'));
+            Rich::replyTo($msg, Ui::guide('gif'));
             return true;
         }
         $tg->action($chat, 'upload_video');

@@ -258,7 +258,7 @@ final class MathDuel
 
         if ($data === self::P . ':start') {
             if (($s['status'] ?? '') !== 'lobby') {
-                $tg->answer($cq);
+                $tg->answer($cq, L('⌛️ بازی قبلاً شروع شده', '⌛️ The game has already started'));
                 return;
             }
             if (!GameKit::isCreator($s, (int) $uid)) {

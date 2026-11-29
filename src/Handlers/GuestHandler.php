@@ -481,30 +481,19 @@ final class GuestHandler
         if (!empty($o['photo']) && is_string($o['photo']) && str_starts_with($o['photo'], 'https://')) {
             $o['photo'] = self::photoId($o['photo']) ?? $o['photo'];
         }
-        if (!empty($o['photo']) && is_string($o['photo']) && preg_match('#^(?:https://|[A-Za-z0-9_-]{20,}$)#', $o['photo']) === 1 && (Rich::usable($o['kb'] ?? null) || !Rich::hasButtons($o['kb'] ?? null))) {
-            $r = Rich::editInlinePhoto($imid, $o['text'], $o['photo'], $o['kb'] ?? null);
-            if (!empty($r['ok'])) {
-                return;
-            }
+        if (!empty($o['photo']) && is_string($o['photo'])) {
+            Rich::editInlinePhoto($imid, $o['text'], $o['photo'], $o['kb'] ?? null);
+            return;
         }
-        if (!empty($o['photo']) || !empty($o['anim'])) {
-            $r = $tg->call('editMessageMedia', [
-                'inline_message_id' => $imid,
-                'media'             => ['type' => !empty($o['photo']) ? 'photo' : 'animation', 'media' => $o['photo'] ?? $o['anim'], 'caption' => $o['text'], 'parse_mode' => 'HTML'],
-                'reply_markup'      => $o['kb'] ?? null,
-            ], 60);
-            if (!empty($r['ok'])) {
-                return;
-            }
+        if (!empty($o['anim']) && is_string($o['anim'])) {
+            Rich::editInlineVideo($imid, $o['text'], $o['anim'], $o['kb'] ?? null);
+            return;
         }
         $img = $o['img'] ?? null;
         if (is_string($img) && str_starts_with($img, 'https://')) {
             $img = self::photoId($img);
         }
-        $r = Rich::editInline($imid, $o['text'], $o['kb'] ?? null, $img, true, $o['preview'] ?? null);
-        if (empty($r['ok']) && $img !== null) {
-            Rich::editInline($imid, $o['text'], $o['kb'] ?? null, null, true, $o['preview'] ?? null);
-        }
+        Rich::editInline($imid, $o['text'], $o['kb'] ?? null, $img, true, $o['preview'] ?? null);
     }
 
     private static function photoId(string $url): ?string
@@ -525,11 +514,7 @@ final class GuestHandler
             'title'                 => L('نالین', 'Nullin'),
             'input_message_content' => ['message_text' => $html, 'parse_mode' => 'HTML', 'link_preview_options' => ['is_disabled' => true]],
         ];
-        if ($rich || Rich::usable($markup)) {
-            $result['input_message_content'] = Rich::inlineContent($html, $markup);
-        } elseif ($markup !== null) {
-            $result['reply_markup'] = $markup;
-        }
+        $result['input_message_content'] = Rich::inlineContent($html, $markup);
         $r = App::tg()->call('answerGuestQuery', ['guest_query_id' => $qid, 'result' => $result], 15);
         $imid = !empty($r['ok']) ? ($r['result']['inline_message_id'] ?? null) : null;
         if ($imid !== null && self::$uid > 0) {
@@ -547,8 +532,6 @@ final class GuestHandler
             }
             return;
         }
-        if (empty(Rich::editInline($imid, $html, $kb)['ok']) && $plain !== null) {
-            Rich::editInline($imid, mb_substr($plain, 0, 4096), $kb, null, false);
-        }
+        Rich::editInline($imid, $html, $kb);
     }
 }

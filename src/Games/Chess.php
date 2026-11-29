@@ -444,7 +444,7 @@ final class Chess
             $code = (int) substr($data, strlen(self::P . ':pr:'));
             $pp   = $s['promo'] ?? null;
             if (!$pp) {
-                $tg->answer($cq);
+                $tg->answer($cq, L('⌛️ این انتخاب دیگه معتبر نیست', '⌛️ This choice is no longer valid'));
                 return;
             }
             if ($code < 1 || $code > 4) {

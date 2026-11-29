@@ -757,12 +757,7 @@ final class Downloader
         }
         if ($ok > 0) {
             $bot = App::botUsername();
-            App::tg()->call('sendMessage', [
-                'chat_id'              => $job['chat'],
-                'text'                 => ($d = dirMark($job['title'])) . '🎶 <b>' . h(mb_substr($job['title'], 0, 300)) . "</b>\n" . ($job['uploader'] !== '' ? $d . '👤 ' . bidi(h($job['uploader'])) . "\n" : '') . "\n" . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>",
-                'parse_mode'           => 'HTML',
-                'link_preview_options' => ['is_disabled' => true],
-            ], 20);
+            Rich::sendHtml($job['chat'], ($d = dirMark($job['title'])) . '🎶 <b>' . h(mb_substr($job['title'], 0, 300)) . "</b>\n" . ($job['uploader'] !== '' ? $d . '👤 ' . bidi(h($job['uploader'])) . "\n" : '') . "\n" . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>");
         }
         $text = '✅ ' . fa((string) $ok) . L(' از ', ' of ') . fa((string) $total) . L(' آهنگ فرستاده شد', ' songs sent');
         if ($stop === 'quota') {
@@ -1487,7 +1482,7 @@ final class Downloader
 
         $r = self::begin($token, $fmt, $uid);
         if (isset($r['error'])) {
-            $r['error'] !== '' ? $tg->alert($cq, $r['error']) : $tg->answer($cq);
+            $tg->alert($cq, $r['error'] !== '' ? $r['error'] : L('⏳ این دانلود قبلاً شروع شده', '⏳ This download has already started'));
             return;
         }
         $tg->answer($cq, $r['ok'] === 'sent' ? L('⚡️ فرستادمش', '⚡️ Sent it') : L('⏳ شروع شد', '⏳ Started'));
@@ -2098,7 +2093,7 @@ final class Downloader
             return;
         }
         if ($skipped > 0) {
-            $tg->send($chat, '📦 ' . fa((string) $skipped) . L(' تا از فایل‌ها از سقف حجم (', ' of the files exceeded the size limit (') . self::limitText() . L(') بیشتر بود یا آپلودشون نشد.', ') or failed to upload.'), ['reply_parameters' => $reply]);
+            Rich::send($chat, '📦 ' . fa((string) $skipped) . L(' تا از فایل‌ها از سقف حجم (', ' of the files exceeded the size limit (') . self::limitText() . L(') بیشتر بود یا آپلودشون نشد.', ') or failed to upload.'), null, isset($reply['message_id']) ? (int) $reply['message_id'] : null);
         }
         self::charge((int) $job['owner']);
         Users::hit('dl:' . $job['site'] . ':album');
@@ -3007,7 +3002,7 @@ final class Downloader
         if ($act[0] === 'b') {
             $i = (int) substr($act, 1);
             if (!isset($job['branches'][$i])) {
-                $tg->answer($cq);
+                $tg->answer($cq, L("⌛️ این پیام منقضی شده؛ دوباره درخواست بده", "⌛️ This message has expired; ask again"));
                 return;
             }
             $job['cur'] = $i;
@@ -3021,7 +3016,7 @@ final class Downloader
             return;
         }
         if (!empty($job['picked'])) {
-            $tg->answer($cq);
+            $tg->answer($cq, L('⏳ این دانلود قبلاً شروع شده', '⏳ This download has already started'));
             return;
         }
         $got = Store::update('dl_busy', (string) $uid, static fn($at) => (is_int($at) && time() - $at < self::jobTime() + 20) ? null : time());
@@ -3031,7 +3026,7 @@ final class Downloader
         }
         if ($act[0] === 'a' && !isset($job['assets'][(int) substr($act, 1)])) {
             Store::delete('dl_busy', (string) $uid);
-            $tg->answer($cq);
+            $tg->answer($cq, L("⌛️ این پیام منقضی شده؛ دوباره درخواست بده", "⌛️ This message has expired; ask again"));
             return;
         }
         $job['picked'] = true;

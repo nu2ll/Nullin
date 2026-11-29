@@ -193,7 +193,7 @@ final class CallbackHandler
         $prefix = strstr($data, ':', true) ?: $data;
         if (isset(self::GAMES[$prefix])) {
             if (!Switches::on($prefix)) {
-                $tg->answer($cq);
+                $tg->answer($cq, L('🎮 این بازی فعلاً خاموشه.', '🎮 This game is switched off right now.'));
                 return;
             }
             call_user_func(self::GAMES[$prefix], $cq, $data, $imid);
@@ -202,7 +202,7 @@ final class CallbackHandler
 
         if (str_starts_with($data, 'lk:')) {
             if (!Switches::on('like')) {
-                $tg->answer($cq);
+                $tg->answer($cq, L('🧰 این ابزار فعلاً خاموشه.', '🧰 This tool is switched off right now.'));
                 return;
             }
             Likes::onCallback($cq, $data, $imid);

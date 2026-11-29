@@ -101,14 +101,9 @@ final class Intent
         $reply = ['message_id' => $msg['message_id'], 'allow_sending_without_reply' => true];
         if (!empty($o['photo']) || !empty($o['anim'])) {
             $kb = $o['kb'] ?? null;
-            if (!empty($o['photo']) && is_string($o['photo']) && preg_match('#^(?:https://|[A-Za-z0-9_-]{20,}$)#', $o['photo']) === 1 && trim((string) $o['text']) !== '' && (Rich::usable($kb) || !Rich::hasButtons($kb))) {
-                $r = Rich::send($chat, $o['text'], $kb, (int) $msg['message_id'], $o['photo']);
-                return !empty($r['ok']);
-            }
-            $r = $tg->call(!empty($o['photo']) ? 'sendPhoto' : 'sendAnimation', [
-                'chat_id' => $chat, !empty($o['photo']) ? 'photo' : 'animation' => $o['photo'] ?? $o['anim'],
-                'caption' => $o['text'], 'parse_mode' => 'HTML', 'reply_markup' => $kb, 'reply_parameters' => $reply,
-            ], 30);
+            $r  = !empty($o['photo'])
+                ? Rich::send($chat, $o['text'], $kb, (int) $msg['message_id'], (string) $o['photo'])
+                : Rich::sendVideo($chat, $o['text'], (string) $o['anim'], (int) $msg['message_id'], $kb);
             return !empty($r['ok']);
         }
         if (!empty($o['retry']) && ($o['retry']['k'] ?? '') === 'tr' && $o['text'] === (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)) {

@@ -194,6 +194,14 @@ final class Db
             )',
             'CREATE INDEX IF NOT EXISTS users_last_seen ON users (last_seen)',
 
+            'CREATE TABLE IF NOT EXISTS chats (
+                id         BIGINT PRIMARY KEY,
+                title      VARCHAR(255),
+                active     SMALLINT NOT NULL DEFAULT 1,
+                added_at   BIGINT   NOT NULL,
+                last_seen  BIGINT   NOT NULL
+            )',
+
             'CREATE TABLE IF NOT EXISTS gw_entries (
                 gid  VARCHAR(16)  NOT NULL,
                 uid  BIGINT       NOT NULL,
