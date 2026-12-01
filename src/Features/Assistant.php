@@ -109,6 +109,37 @@ final class Assistant
         return (isset($m['animation']) || isset($m['video']) || isset($m['video_note'])) && self::frameId($m) !== null;
     }
 
+    /**
+     * Telegram delivers every item of an album as its own update (same media_group_id).
+     * Only the first item that reaches us gets an answer; the rest are dropped silently.
+     * Returns true when this message should be handled, false when it's a later item of an album already claimed.
+     */
+    public static function claimAlbum(array $m): bool
+    {
+        $gid = (string) ($m['media_group_id'] ?? '');
+        if ($gid === '') {
+            return true;
+        }
+        $key   = ($m['chat']['id'] ?? '0') . ':' . ($m['business_connection_id'] ?? '') . ':' . $gid;
+        $first = false;
+        try {
+            Store::update('album_seen', $key, static function ($v) use (&$first) {
+                if ($v !== null) {
+                    return null;
+                }
+                $first = true;
+                return ['at' => time()];
+            });
+        } catch (\Throwable $e) {
+            logError('album', $e->getMessage());
+            return true;
+        }
+        if (!$first) {
+            logInfo('album', 'skipped extra album item ' . $key . ' #' . (int) ($m['message_id'] ?? 0));
+        }
+        return $first;
+    }
+
     public static function withAlbum(string $note, array $m): string
     {
         if (empty($m['media_group_id']) || !str_starts_with($note, '[The user') || !str_ends_with($note, ']')) {

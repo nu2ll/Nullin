@@ -37,6 +37,7 @@ final class Kernel
         'menuowner'       => 10 * 86400,
         'bc_last'         => 2 * 86400,
         'gen_stop'        => 600,
+        'album_seen'      => 3600,
     ];
 
     public static function handle(array $update): void

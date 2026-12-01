@@ -124,6 +124,10 @@ final class MessageHandler
             return;
         }
 
+        if ($hasMedia && !empty($msg['media_group_id']) && !Assistant::claimAlbum($msg)) {
+            return;
+        }
+
         if ($private) {
             $missing = Membership::missing($userId);
             if ($missing) {

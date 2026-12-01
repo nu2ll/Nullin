@@ -404,6 +404,9 @@ final class Business
         if (!$cfg['keys']) {
             return;
         }
+        if (!empty($msg['media_group_id']) && !Assistant::claimAlbum($msg)) {
+            return;
+        }
 
         $tg = App::tg();
         $tg->call('readBusinessMessage', ['business_connection_id' => $cid, 'chat_id' => $chat, 'message_id' => $msg['message_id']], 8);
