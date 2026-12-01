@@ -56,6 +56,24 @@ final class GuestHandler
             return;
         }
 
+        // قیمت ارز/طلا/کریپتو (مثل «دلار» یا «۱۰۰ دلار») و «نرخ ارز» بدون عبور از AI
+        if ($q !== '' && Switches::on('rates')) {
+            if (($pm = PriceCard::match($q, true, true)) !== null
+                && PriceCard::guestSend($pm, fn($t, $kb) => self::send($qid, $t, $kb))) {
+                Users::hit('guest:price');
+                return;
+            }
+            if (preg_match('/^(?:نرخ[\s\x{200C}]*ارز(?:[\s\x{200C}]*ها)?|exchange[\s\x{200C}]+rates?)[\s؟?!.]*$/iu', $q) === 1) {
+                Users::hit('guest:rates');
+                $imid = self::send($qid, L('💱 دارم نرخ‌ها رو میارم…', '💱 Getting the rates…'));
+                $o    = Intent::output(['from' => $from] + $msg, 'rates', '', true, $imid);
+                if ($o !== null) {
+                    self::show($imid, $qid, $o);
+                }
+                return;
+            }
+        }
+
         if (Downloader::isIgStory($q . ' ' . $rt)) {
             return;
         }

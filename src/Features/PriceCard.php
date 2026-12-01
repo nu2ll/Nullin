@@ -382,6 +382,23 @@ final class PriceCard
         return Ui::article('pc_' . $key, 'rates', '💵 ' . $p['title'], implode(' · ', $p['g1']), self::inlineText($p), $p['kb']);
     }
 
+    /** گست: کارت قیمت رو به‌صورت پیام اینلاین می‌فرسته و بعد با عکس جایگزینش می‌کنه */
+    public static function guestSend(array $m, callable $send): bool
+    {
+        $p = self::parts($m, Currency::feed(), false);
+        if ($p === null) {
+            return false;
+        }
+        $key = substr(md5($m['asset'] . '|' . $m['amount']), 0, 12);
+        Store::set('pc_pending', $key, ['asset' => $m['asset'], 'amount' => (float) $m['amount']]);
+        $imid = $send(self::inlineText($p), $p['kb']);
+        if ($imid === null) {
+            return false;
+        }
+        self::onChosen($key, (string) $imid);
+        return true;
+    }
+
     public static function onChosen(string $key, string $imid): void
     {
         $m = Store::get('pc_pending', $key);
