@@ -287,6 +287,17 @@ final class Business
         $tg = App::tg();
         $r  = $tg->call($ref['method'], $params, 20);
         if (empty($r['ok'])) {
+            $bytes = $tg->download($ref['id']);
+            if ($bytes !== null && $bytes !== '') {
+                $ext = ['photo' => 'jpg', 'video' => 'mp4', 'voice' => 'ogg', 'video_note' => 'mp4', 'audio' => 'mp3', 'animation' => 'mp4', 'sticker' => 'webp'][$ref['field']] ?? 'bin';
+                $tmp = tempnam(sys_get_temp_dir(), 'nk');
+                file_put_contents($tmp, $bytes);
+                $params[$ref['field']] = new CURLFile($tmp, '', 'media.' . $ext);
+                $r = $tg->call($ref['method'], $params, 60);
+                @unlink($tmp);
+            }
+        }
+        if (empty($r['ok'])) {
             Rich::send($chat, $head . ($text !== '' ? "\n<blockquote>" . h($text) . '</blockquote>' : ''));
         }
     }
