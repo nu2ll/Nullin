@@ -30,6 +30,7 @@ final class Kernel
         'roast'           => 3600,
         'uname'           => 30 * 86400,
         'biz_msgs'        => 3 * 86400,
+        'biz_vo'          => 3 * 86400,
         'biz_hist'        => 2 * 86400,
         'biz_pause'       => 30 * 86400,
         'biz_wait'        => 86400,
