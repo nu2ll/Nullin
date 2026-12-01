@@ -63,4 +63,15 @@ final class Jalali
     {
         return fa(self::at($ts, $zone)->format($seconds ? 'H:i:s' : 'H:i'));
     }
+
+    /** Short Persian day label for forecasts: "پنجشنبه ۱۲ آذر". $ymd is the place's own local date (YYYY-MM-DD). */
+    public static function dayLabel(string $ymd): string
+    {
+        $ts = strtotime($ymd . ' 12:00:00 UTC');
+        if ($ts === false) {
+            return $ymd;
+        }
+        [, $m, $d] = self::parts($ts, 'UTC');
+        return self::WEEKDAYS[(int) gmdate('w', $ts)] . ' ' . fa($d) . ' ' . self::MONTHS[$m - 1];
+    }
 }

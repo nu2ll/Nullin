@@ -120,7 +120,7 @@ final class Weather
                 'current'       => 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,surface_pressure,is_day',
                 'daily'         => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
                 'timezone'      => 'auto',
-                'forecast_days' => 3,
+                'forecast_days' => 7,
             ]), [], 10);
             if (empty($w['current']) || empty($w['daily']['time'])) {
                 return null;
@@ -137,6 +137,18 @@ final class Weather
                 'air'      => $a['current'] ?? null,
             ];
         })();
+    }
+
+    /** Label for every forecast day we have (up to 7): weekday + the date of that day in the place's own calendar. */
+    private static function dayNames(array $daily): array
+    {
+        $names = [];
+        foreach ((array) ($daily['time'] ?? []) as $i => $ymd) {
+            if (isset($daily['temperature_2m_max'][$i])) {
+                $names[$i] = Clock::dayLabel((string) $ymd);
+            }
+        }
+        return $names;
     }
 
     private static function codeText(int $code): string
@@ -223,13 +235,14 @@ final class Weather
         }
 
         $future = [];
-        foreach ([1 => L('فردا', 'Tomorrow'), 2 => L('پس‌فردا', 'Day after tomorrow')] as $i => $name) {
-            if (isset($daily['temperature_2m_max'][$i])) {
-                $c        = (int) ($daily['weather_code'][$i] ?? 0);
-                $rain     = (int) ($daily['precipitation_probability_max'][$i] ?? 0);
-                $future[] = "📆 {$name}: " . self::codeEmoji($c) . ' ' . self::deg($daily['temperature_2m_max'][$i]) . ' / ' . self::deg($daily['temperature_2m_min'][$i])
-                    . ' · ' . self::codeText($c) . ($rain > 0 ? ' · ☔ ' . self::pct($rain) : '');
+        foreach (self::dayNames($daily) as $i => $name) {
+            if ($i === 0) {
+                continue;
             }
+            $c        = (int) ($daily['weather_code'][$i] ?? 0);
+            $rain     = (int) ($daily['precipitation_probability_max'][$i] ?? 0);
+            $future[] = "📆 {$name}: " . self::codeEmoji($c) . ' ' . self::deg($daily['temperature_2m_max'][$i]) . ' / ' . self::deg($daily['temperature_2m_min'][$i])
+                . ' · ' . self::codeText($c) . ($rain > 0 ? ' · ☔ ' . self::pct($rain) : '');
         }
         if ($future) {
             $l[] = '';
@@ -251,10 +264,7 @@ final class Weather
 
         if ($view === 'days') {
             $rows = [];
-            foreach ([0 => L('امروز', 'Today'), 1 => L('فردا', 'Tomorrow'), 2 => L('پس‌فردا', 'Day after tomorrow')] as $i => $name) {
-                if (!isset($daily['temperature_2m_max'][$i])) {
-                    continue;
-                }
+            foreach (self::dayNames($daily) as $i => $name) {
                 $c      = (int) ($daily['weather_code'][$i] ?? 0);
                 $rain   = (int) ($daily['precipitation_probability_max'][$i] ?? 0);
                 $rows[] = [
@@ -294,7 +304,7 @@ final class Weather
         $sfx  = $hash === '' ? '' : ':' . $hash;
         $tabs = [
             $view === 'now' ? btn('🌡 ' . L('اکنون', 'Now') . ' ✓', 'weather:now' . $sfx, 'success') : btn('🌡 ' . L('اکنون', 'Now'), 'weather:now' . $sfx, 'primary'),
-            $view === 'days' ? btn('📆 ' . L('۳ روز آینده', 'Next 3 days') . ' ✓', 'weather:days' . $sfx, 'success') : btn('📆 ' . L('۳ روز آینده', 'Next 3 days'), 'weather:days' . $sfx, 'primary'),
+            $view === 'days' ? btn('📆 ' . L('۷ روز آینده', 'Next 7 days') . ' ✓', 'weather:days' . $sfx, 'success') : btn('📆 ' . L('۷ روز آینده', 'Next 7 days'), 'weather:days' . $sfx, 'primary'),
         ];
         return ikb([$tabs, [btn('🔄 ' . L('بروزرسانی', 'Refresh'), 'weather:refresh:' . $view . $sfx, 'danger')]]);
     }

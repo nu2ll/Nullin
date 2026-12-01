@@ -169,16 +169,6 @@ final class Gif
         return $fid;
     }
 
-    private static function caption(array $g): string
-    {
-        if (!App::cfg('giphy_caption', true)) {
-            return '';
-        }
-        $p = (string) ($g['page'] ?? '');
-        $src = L('🔗 منبع: ', '🔗 Source: ');
-        return str_starts_with($p, 'https://') ? $src . '<a href="' . h($p) . '">GIPHY</a>' : $src . 'GIPHY';
-    }
-
     public static function notice(string $kind, string $q = ''): string
     {
         $q = h(mb_substr($q, 0, 60));
@@ -220,7 +210,7 @@ final class Gif
                 $where = !empty($st['im']) ? ['inline_message_id' => (string) $st['im']]
                     : (!empty($st['c']) && !empty($st['m']) ? ['chat_id' => $st['c'], 'message_id' => (int) $st['m']] : null);
                 if ($where !== null && !empty($st['f'])) {
-                    $r = $tgx->call('editMessageText', $where + ['rich_message' => Rich::videoPayload((string) ($st['cap'] ?? ''), (string) $st['f'], null)], 15);
+                    $r = $tgx->call('editMessageText', $where + ['rich_message' => Rich::videoPayload('', (string) $st['f'], ['inline_keyboard' => self::sourceRows((string) ($st['pg'] ?? ''))])], 15);
                 } elseif ($where !== null) {
                     $r = $tgx->call('editMessageReplyMarkup', $where + ['reply_markup' => ['inline_keyboard' => []]], 5);
                 }
@@ -235,12 +225,18 @@ final class Gif
         return $done;
     }
 
-    public static function keyboard(string $hash, string $q): array
+    /** Source button (drawn by Rich::buttonsHtml under a centered "🔗 منابع" label because of 'src'). */
+    private static function sourceRows(string $page): array
     {
-        return ikb([[
+        return str_starts_with($page, 'https://') ? [[['text' => 'giphy.com', 'url' => $page, 'src' => 1]]] : [];
+    }
+
+    public static function keyboard(string $hash, string $q, string $page = ''): array
+    {
+        return ikb(array_merge(self::sourceRows($page), [[
             btn('🔄', 'gif:n:' . $hash, null),
             ['text' => '🔎', 'switch_inline_query_current_chat' => 'gif ' . mb_substr($q, 0, 60), 'style' => 'primary'],
-        ]]);
+        ]]));
     }
 
     public static function send(array $msg, string $q): bool
@@ -268,11 +264,11 @@ final class Gif
         $g    = $r['items'][$i];
         $hash = self::track($q, $uid, $i);
         $fid = self::fileId($g['chat']['url']);
-        $res = $fid !== null ? Rich::sendVideo($chat, self::caption($g), $fid, (int) $msg['message_id'], self::keyboard($hash, $q)) : null;
+        $res = $fid !== null ? Rich::sendVideo($chat, '', $fid, (int) $msg['message_id'], self::keyboard($hash, $q, $g['page'])) : null;
         if (!empty($res['ok'])) {
             $sentId = (int) ($res['result']['message_id'] ?? 0);
             if ($sentId > 0) {
-                self::bind($hash, ['c' => $chat, 'm' => $sentId, 'f' => $fid, 'cap' => self::caption($g)]);
+                self::bind($hash, ['c' => $chat, 'm' => $sentId, 'f' => $fid, 'pg' => $g['page']]);
             }
             Users::hit('gif:sent');
             return true;
@@ -301,8 +297,8 @@ final class Gif
         if ($fid === null) {
             return ['text' => self::notice('send')];
         }
-        $hash = self::track($q, $uid, $i, ['f' => $fid, 'cap' => self::caption($g)]);
-        return ['video' => $fid, 'text' => self::caption($g), 'kb' => self::keyboard($hash, $q), 'gif' => $hash];
+        $hash = self::track($q, $uid, $i, ['f' => $fid, 'pg' => $g['page']]);
+        return ['video' => $fid, 'text' => '', 'kb' => self::keyboard($hash, $q, $g['page']), 'gif' => $hash];
     }
 
     public static function inline(string $q, int $offset): ?array
@@ -344,7 +340,7 @@ final class Gif
             return;
         }
         $q   = self::clean(preg_replace('/^\S+\s*/u', '', $query) ?? '');
-        $res = Rich::editInlineVideo($imid, self::caption($g), $fid, self::keyboard(self::track($q, $uid, max(0, (int) $pos), ['im' => $imid, 'f' => $fid, 'cap' => self::caption($g)]), $q));
+        $res = Rich::editInlineVideo($imid, '', $fid, self::keyboard(self::track($q, $uid, max(0, (int) $pos), ['im' => $imid, 'f' => $fid, 'pg' => $g['page']]), $q, $g['page']));
         if (empty($res['ok'])) {
             logWarn('gif', 'chosen rich video edit failed: ' . (string) ($res['description'] ?? ''));
             Rich::editInlineRich($imid, self::notice('send'));
@@ -410,14 +406,14 @@ final class Gif
         $st['b'] = App::botIndex();
         $fid = self::fileId($g['chat']['url']);
         if ($fid !== null) {
-            $st['f']   = $fid;
-            $st['cap'] = self::caption($g);
+            $st['f']  = $fid;
+            $st['pg'] = $g['page'];
         }
         Store::set('gif_state', $hash, $st);
-        $kb  = self::keyboard($hash, $q);
+        $kb  = self::keyboard($hash, $q, $g['page']);
         $res = $fid === null ? null : ($imid !== ''
-            ? Rich::editInlineVideo($imid, self::caption($g), $fid, $kb)
-            : Rich::editVideoMsg($chat, $mid, self::caption($g), $fid, $kb));
+            ? Rich::editInlineVideo($imid, '', $fid, $kb)
+            : Rich::editVideoMsg($chat, $mid, '', $fid, $kb));
         $ok = !empty($res['ok']);
         if (!$ok) {
             logWarn('gif', 'rich video edit failed: ' . (string) ($res['description'] ?? ''));

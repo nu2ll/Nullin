@@ -65,6 +65,26 @@ final class Clock
         return Lang::telegramIsFa() ? Jalali::fullDate($ts, false, $zone) : self::gregorian($ts, $zone);
     }
 
+    /** Short day label for forecasts, same rule as dateLine(): Persian users get the Jalali date, everyone else one Gregorian date in their own Telegram language. $ymd is the place's own local date. */
+    public static function dayLabel(string $ymd): string
+    {
+        if (Lang::telegramIsFa()) {
+            return Jalali::dayLabel($ymd);
+        }
+        $ts = strtotime($ymd . ' 12:00:00 UTC');
+        if ($ts === false) {
+            return $ymd;
+        }
+        if (class_exists('IntlDateFormatter')) {
+            $f = new IntlDateFormatter(Lang::code() ?? 'en', IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, 'EEE d MMM');
+            $r = $f->format($ts);
+            if (is_string($r) && $r !== '') {
+                return $r;
+            }
+        }
+        return gmdate('D j M', $ts);
+    }
+
     public static function stamp(int $ts): string
     {
         return self::dateLine($ts) . ' · ' . self::clock($ts, null, false) . (Lang::telegramIsFa() ? '' : ' UTC');

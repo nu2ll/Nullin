@@ -3,7 +3,7 @@
 final class MessageHandler
 {
     private const TRIGGER = '(?:نالینی|نالین|nullini|nullin)';
-    private const RATES_CMD = '/^(?:نرخ[\s\x{200C}]*(?:ارز|ارزها|ارز[\s\x{200C}]*و[\s\x{200C}]*طلا)|قیمت[\s\x{200C}]*ارز(?:ها)?|(?:(?:exchange|currency|gold|market|live)(?:\s*(?:&|and)\s*|\s+))*rates?)[\s؟?!.]*$/iu';
+    private const RATES_CMD = '/^(?:نرخ[\s\x{200C}]*ارز(?:[\s\x{200C}]*ها)?|exchange[\s\x{200C}]+rates?)[\s؟?!.]*$/iu';
     private const TIDY_SKIP = ['cookies', 'broadcast', 'giveaway', 'gif', 'screenshot', 'q', 'quote', 'games', 'game'];
     private const TIDY_SEND = '/^send(Message|RichMessage|Photo|Video|Animation|Document|Audio|Voice|Sticker|Poll|Dice|MediaGroup)$/';
 
