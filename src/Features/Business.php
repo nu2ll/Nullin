@@ -13,15 +13,6 @@ final class Business
     private const WHISPER = 'whisper-large-v3-turbo';
     private const RETRY = [0, 401, 402, 403, 408, 429, 500, 502, 503, 504];
     private const VISION = 'qwen/qwen3.8-27b';
-    private const KNOWN = [
-        'text', 'animation', 'audio', 'document', 'live_photo', 'paid_media', 'photo', 'sticker', 'story', 'video', 'video_note', 'voice',
-        'rich_message', 'widget', 'checklist', 'contact', 'dice', 'game', 'poll', 'venue', 'location', 'invoice', 'web_app_data',
-        'giveaway', 'giveaway_created', 'giveaway_winners', 'giveaway_completed', 'gift', 'unique_gift', 'gift_upgrade_sent',
-        'message_auto_delete_timer_changed', 'pinned_message', 'successful_payment', 'refunded_payment', 'users_shared', 'chat_shared',
-        'connected_website', 'write_access_allowed', 'passport_data', 'proximity_alert_triggered', 'chat_background_set',
-        'checklist_tasks_done', 'checklist_tasks_added', 'direct_message_price_changed', 'paid_message_price_changed', 'paid_messages_waived',
-        'poll_option_added', 'poll_option_deleted', 'managed_bot_created', 'ton_wallet_transfer',
-    ];
 
     private static function modes(): array
     {
@@ -36,7 +27,7 @@ final class Business
     public static function cfg(int $uid): array
     {
         $c   = Store::get('biz_cfg', (string) $uid);
-        $cfg = array_merge(['on' => true, 'keys' => [], 'prompt' => '', 'model' => '', 'pause' => '20', 'del' => false, 'edit' => false, 'vo' => false, 'think' => 'auto', 'hrs' => false, 'hf' => 0, 'ht' => 10], is_array($c) ? $c : []);
+        $cfg = array_merge(['on' => true, 'keys' => [], 'prompt' => '', 'model' => '', 'pause' => '20', 'del' => false, 'edit' => false, 'keep' => false, 'think' => 'auto', 'hrs' => false, 'hf' => 0, 'ht' => 10], is_array($c) ? $c : []);
         $cfg['keys'] = self::keyList($cfg);
         return $cfg;
     }
@@ -259,75 +250,44 @@ final class Business
         Store::set('biz_msgs', $cid . '_' . $msg['chat']['id'] . '_' . $msg['message_id'], $row);
     }
 
-    private static function isOnce(array $m): bool
+    private static function keep(array $conn, array $src): void
     {
-        return array_intersect_key($m, array_flip(self::KNOWN)) === [];
-    }
-
-    private static function onceKey(string $cid, array $m): string
-    {
-        return $cid . '_' . ($m['chat']['id'] ?? 0) . '_' . ($m['message_id'] ?? 0);
-    }
-
-    private static function grab(string $cid, array $conn, array $src): bool
-    {
-        $ref = self::mediaRef($src);
-        if ($ref === null || !in_array($ref['field'] ?? '', ['photo', 'video', 'voice', 'video_note'], true)) {
-            return false;
-        }
-        $key = self::onceKey($cid, $src);
-        if (Store::get('biz_vo', $key) === 'd') {
-            return false;
-        }
         $prevLang = Lang::get();
         Lang::set(Lang::forUser(['id' => (int) $conn['owner']]));
         $f    = (array) ($src['from'] ?? $src['chat'] ?? []);
-        $head = L('🔥 <b>مدیای زمان‌دار</b>', '🔥 <b>Self-destructing media</b>') . "\n\n" . self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? ''));
+        $head = L('💾 <b>پیام ذخیره‌شده</b>', '💾 <b>Saved message</b>') . "\n\n" . self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? ''));
+        $text = self::digest($src);
         Lang::set($prevLang);
 
-        $chat    = (int) $conn['chat'];
+        $chat = (int) $conn['chat'];
+        $ref  = self::mediaRef($src);
+        if ($ref === null) {
+            if ($text !== '') {
+                Rich::send($chat, $head . "\n<blockquote>" . h($text) . '</blockquote>');
+            }
+            return;
+        }
+        if (isset($ref['params'])) {
+            Rich::send($chat, $head);
+            $r = App::tg()->call($ref['method'], ['chat_id' => $chat] + $ref['params'], 20);
+            if (empty($r['ok']) && $text !== '') {
+                Rich::send($chat, '<blockquote>' . h($text) . '</blockquote>');
+            }
+            return;
+        }
         $cap     = mb_substr(trim((string) ($src['caption'] ?? '')), 0, 500);
-        $capable = $ref['field'] !== 'video_note';
-        $caption = $head . ($cap !== '' ? "\n<blockquote>" . h($cap) . '</blockquote>' : '');
+        $capable = !in_array($ref['field'], ['sticker', 'video_note'], true);
         if (!$capable) {
             Rich::send($chat, $head);
         }
         $params = ['chat_id' => $chat, $ref['field'] => $ref['id']];
         if ($capable) {
-            $params += ['caption' => $caption, 'parse_mode' => 'HTML'];
+            $params += ['caption' => $head . ($cap !== '' ? "\n<blockquote>" . h($cap) . '</blockquote>' : ''), 'parse_mode' => 'HTML'];
         }
-        $r = App::tg()->call($ref['method'], $params, 20);
-        if (empty($r['ok'])) {
-            Rich::send($chat, $head);
-            return false;
-        }
-        Store::set('biz_vo', $key, 'd');
-        return true;
-    }
-
-    private static function once(string $cid, array $conn, array $msg): void
-    {
-        $key = self::onceKey($cid, $msg);
-        if (Store::get('biz_vo', $key) !== null) {
-            return;
-        }
-        Store::set('biz_vo', $key, 'p');
         $tg = App::tg();
-        $r  = $tg->call('sendMessage', [
-            'business_connection_id' => $cid,
-            'chat_id'                => $msg['chat']['id'],
-            'text'                   => '/Nullin',
-            'reply_parameters'       => ['message_id' => $msg['message_id'], 'allow_sending_without_reply' => true],
-        ], 10);
-        $sent = $r['result'] ?? null;
-        if (empty($r['ok']) || !is_array($sent)) {
-            return;
-        }
-        if (is_array($sent['reply_to_message'] ?? null)) {
-            self::grab($cid, $conn, $sent['reply_to_message'] + ['chat' => $msg['chat']]);
-        }
-        if (!empty($sent['message_id'])) {
-            $tg->call('deleteBusinessMessages', ['business_connection_id' => $cid, 'message_ids' => [(int) $sent['message_id']]], 8);
+        $r  = $tg->call($ref['method'], $params, 20);
+        if (empty($r['ok'])) {
+            Rich::send($chat, $head . ($text !== '' ? "\n<blockquote>" . h($text) . '</blockquote>' : ''));
         }
     }
 
@@ -407,25 +367,18 @@ final class Business
         $cfg    = self::cfg($owner);
 
         if ($fromId === $owner) {
-            $txt = mb_strtolower(trim((string) ($msg['text'] ?? '')));
-            if ($txt === '/nullin' && isset($msg['sender_business_bot'])) {
+            if (mb_strtolower(trim((string) ($msg['text'] ?? ''))) === '/save') {
+                if ($cfg['keep'] && is_array($msg['reply_to_message'] ?? null)) {
+                    self::keep($conn, $msg['reply_to_message'] + ['chat' => $msg['chat']]);
+                    App::tg()->call('deleteBusinessMessages', ['business_connection_id' => $cid, 'message_ids' => [(int) $msg['message_id']]], 8);
+                }
                 return;
             }
             self::pause($owner, $chat, 'owner');
-            if ($cfg['vo'] && $txt === '/nullin' && is_array($msg['reply_to_message'] ?? null)) {
-                $src = $msg['reply_to_message'] + ['chat' => $msg['chat']];
-                if (Store::get('biz_vo', self::onceKey($cid, $src)) === 'p') {
-                    self::grab($cid, $conn, $src);
-                }
-                App::tg()->call('deleteBusinessMessages', ['business_connection_id' => $cid, 'message_ids' => [(int) $msg['message_id']]], 8);
-            }
             return;
         }
         if ($cfg['del'] || $cfg['edit']) {
             self::note($cid, $msg);
-        }
-        if ($cfg['vo'] && self::isOnce($msg)) {
-            self::once($cid, $conn, $msg);
         }
         if (!$cfg['on'] || (!isset($msg['text']) && !Assistant::hasMedia($msg))) {
             return;
@@ -818,7 +771,7 @@ final class Business
             . L('🕐 ساعت فعالیت: <b>', '🕐 Active hours: <b>') . ($c['hrs'] ? L('از ' . self::hourLabel((int) $c['hf']) . ' تا ' . self::hourLabel((int) $c['ht']), 'from ' . self::hourLabel((int) $c['hf']) . ' to ' . self::hourLabel((int) $c['ht'])) : L('همیشه', 'always')) . "</b>\n"
             . L('🗑 پیام‌های پاک‌شده: <b>', '🗑 Deleted messages: <b>') . ($c['del'] ? $on : $off) . "</b>\n"
             . L('✏️ پیام‌های ویرایش‌شده: <b>', '✏️ Edited messages: <b>') . ($c['edit'] ? $on : $off) . "</b>\n"
-            . L('🔥 مدیای زمان‌دار: <b>', '🔥 Self-destructing media: <b>') . ($c['vo'] ? $on : $off) . '</b>';
+            . L('💾 ذخیره با /save: <b>', '💾 Save with /save: <b>') . ($c['keep'] ? $on : $off) . '</b>';
         $kb = ikb([
             [btn(L('🔑 کلید گروک', '🔑 Groq key'), 'bz:key'), btn(L('🤖 انتخاب مدل', '🤖 Choose model'), 'bz:md')],
             [btn($c['on'] ? L('🔌 منشی: روشن', '🔌 Assistant: on') : L('🔌 منشی: خاموش', '🔌 Assistant: off'), 'bz:on', $c['on'] ? 'success' : 'danger')],
@@ -828,7 +781,7 @@ final class Business
             [
                 btn($c['del'] ? L('🗑 روشن', '🗑 On') : L('🗑 خاموش', '🗑 Off'), 'bz:del', $c['del'] ? 'success' : 'danger'),
                 btn($c['edit'] ? L('✏️ روشن', '✏️ On') : L('✏️ خاموش', '✏️ Off'), 'bz:edit', $c['edit'] ? 'success' : 'danger'),
-                btn($c['vo'] ? L('🔥 روشن', '🔥 On') : L('🔥 خاموش', '🔥 Off'), 'bz:vo', $c['vo'] ? 'success' : 'danger'),
+                btn($c['keep'] ? L('💾 روشن', '💾 On') : L('💾 خاموش', '💾 Off'), 'bz:keep', $c['keep'] ? 'success' : 'danger'),
             ],
             ...(Store::get('biz_back', (string) $uid) === 1 ? [[btn(L('🔙 برگشت', '🔙 Back'), 'home', null)]] : []),
         ]);
@@ -855,8 +808,8 @@ final class Business
             self::save($uid, ['del' => !self::cfg($uid)['del']]);
         } elseif ($data === 'bz:edit') {
             self::save($uid, ['edit' => !self::cfg($uid)['edit']]);
-        } elseif ($data === 'bz:vo') {
-            self::save($uid, ['vo' => !self::cfg($uid)['vo']]);
+        } elseif ($data === 'bz:keep') {
+            self::save($uid, ['keep' => !self::cfg($uid)['keep']]);
         } elseif ($data === 'bz:clr') {
             self::save($uid, ['prompt' => '']);
         } elseif ($data === 'bz:key') {
