@@ -228,7 +228,7 @@ final class Gif
     /** Source button (drawn by Rich::buttonsHtml under a centered "🔗 منابع" label because of 'src'). */
     private static function sourceRows(string $page): array
     {
-        return str_starts_with($page, 'https://') ? [[['text' => 'giphy.com', 'url' => $page, 'src' => 1]]] : [];
+        return str_starts_with($page, 'https://') ? [[['text' => 'giphy.com', 'url' => $page, 'src' => 'one']]] : [];
     }
 
     public static function keyboard(string $hash, string $q, string $page = ''): array

@@ -55,9 +55,9 @@ final class AnswerButtons
         return array_merge(array_slice($links, 0, 1) ? [array_slice($links, 0, 1)] : [], array_chunk(array_slice($links, 1), $per));
     }
 
-    public static function sourcesLabel(): string
+    public static function sourcesLabel(bool $single = false): string
     {
-        return L('🔗 منابع', '🔗 Sources');
+        return $single ? L('🔗 منبع', '🔗 Source') : L('🔗 منابع', '🔗 Sources');
     }
 
     /** The label is drawn by Rich::buttonsHtml as a centered quote block above the source buttons, so the text stays untouched. */

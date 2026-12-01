@@ -158,7 +158,7 @@ final class Rich
                 continue;
             }
             if ($src && !$shown) {
-                $out  .= '<aside>' . h(AnswerButtons::sourcesLabel()) . '</aside>';
+                $out  .= '<aside>' . h(AnswerButtons::sourcesLabel($one)) . '</aside>';
                 $shown = true;
             }
             $out .= '<tg-button-row' . ($src || $ctr ? ' align="center"' : '') . '>' . $r . '</tg-button-row>';
