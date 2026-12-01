@@ -138,9 +138,11 @@ final class Rich
         foreach ((array) ($kb['inline_keyboard'] ?? []) as $row) {
             $r   = '';
             $src = false;
+            $one = false;
             $ctr = false;
             foreach ((array) $row as $b) {
                 $src   = $src || !empty($b['src']);
+                $one   = $one || ($b['src'] ?? null) === 'one';
                 $ctr   = $ctr || !empty($b['ctr']);
                 $style = isset($b['style']) ? ' style="' . h((string) $b['style']) . '"' : '';
                 $label = h((string) ($b['text'] ?? ''));
