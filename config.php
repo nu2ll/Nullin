@@ -55,8 +55,6 @@ return [
 
     'screenshot_keys' => array_values(array_unique(array_merge(envList('MICROLINK_API_KEYS'), envList('MICROLINK_API_KEY')))),
 
-    'quote_api' => env('QUOTE_API_URL', ''),
-
     'backup' => [
         'token'  => env('GITHUB_TOKEN', ''),
         'repo'   => env('GITHUB_REPO', ''),

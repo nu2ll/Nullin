@@ -4,7 +4,7 @@ final class Cobalt
 {
     private const MAX_ITEMS = 20;
     private const HOME      = '/opt/cobalt-src/api';
-    private const PORT      = 9000;
+    private const PORT      = 2020;
     private const IMAGE     = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif'];
 
     public static function local(): bool

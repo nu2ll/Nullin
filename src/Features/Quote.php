@@ -2,13 +2,57 @@
 
 final class Quote
 {
+    private const PORT = 2040;
+
+    private static function home(): string
+    {
+        return rtrim(trim((string) env('QUOTE_API_HOME', '/opt/quote-api')), '/');
+    }
+
+    public static function local(): bool
+    {
+        return is_file(self::home() . '/index.js');
+    }
+
+    private static function up(): bool
+    {
+        $s = @fsockopen('127.0.0.1', self::PORT, $errno, $errstr, 0.3);
+        if ($s === false) {
+            return false;
+        }
+        fclose($s);
+        return true;
+    }
+
+    public static function ensure(): void
+    {
+        if (!self::local() || !function_exists('exec') || self::up()) {
+            return;
+        }
+        exec('cd ' . escapeshellarg(self::home()) . ' && PORT=' . self::PORT . ' NODE_ENV=production nohup node index.js > /tmp/quote-api.log 2>&1 &');
+        logInfo('quote', 'starting local quote-api');
+    }
+
+    private static function ready(): bool
+    {
+        if (!self::local()) {
+            return true;
+        }
+        for ($i = 0; $i < 40; $i++) {
+            if (self::up()) {
+                return true;
+            }
+            if ($i === 0) {
+                self::ensure();
+            }
+            usleep(500000);
+        }
+        return false;
+    }
+
     private static function endpoint(): string
     {
-        $u = rtrim(trim((string) App::cfg('quote_api', '')), '/');
-        if ($u === '') {
-            return '';
-        }
-        return preg_replace('~/generate(?:\.\w+)?$~', '', $u) . '/generate';
+        return self::local() ? 'http://127.0.0.1:' . self::PORT . '/generate' : '';
     }
 
     public static function notice(string $kind): string
@@ -242,12 +286,16 @@ final class Quote
             return [null, 'none'];
         }
         if (self::endpoint() === '') {
-            logError('quote', 'QUOTE_API_URL is not set');
+            logError('quote', 'quote-api is not installed in ' . self::home());
             return [null, 'fail'];
         }
         $one = self::build($src);
         if ($one === null) {
             return [null, 'empty'];
+        }
+        if (!self::ready()) {
+            logError('quote', 'local quote-api did not start, see /tmp/quote-api.log');
+            return [null, 'fail'];
         }
         $img = self::render($one);
         return $img === null ? [null, 'fail'] : [$img, ''];

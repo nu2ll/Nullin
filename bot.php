@@ -491,6 +491,7 @@ if (env('WEB_SERVER', '1') !== '0' && !disabled('exec') && is_file(NULLINI_ROOT 
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --warm > /dev/null 2>&1 &');
 }
 Cobalt::ensure();
+Quote::ensure();
 App::tg()->call('setChatMenuButton', ['menu_button' => ['type' => 'commands']], 10);
 $extra = bootExtraBots($pcfg);
 
@@ -573,6 +574,7 @@ while ($running) {
     if (time() - $lastCb >= 60) {
         $lastCb = time();
         Cobalt::ensure();
+        Quote::ensure();
     }
     if ($ngrokPort > 0 && time() - $lastNg >= 60 && !isset($children[$ngPid])) {
         $lastNg = time();

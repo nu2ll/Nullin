@@ -24,6 +24,21 @@ RUN ( curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
  || ( echo 'cobalt install skipped' && rm -rf /opt/cobalt-src ); \
     rm -rf /var/lib/apt/lists/* /root/.cache
 
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git build-essential g++ make pkg-config fontconfig fonts-noto fonts-noto-cjk fonts-noto-extra libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev libpixman-1-dev \
+ && (node -v 2>/dev/null | grep -q '^v2[2-9]' || (curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y --no-install-recommends nodejs)) \
+ && mkdir -p /usr/local/share/fonts/vazirmatn \
+ && curl -fsSL -o /usr/local/share/fonts/vazirmatn/Vazirmatn-Regular.ttf https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf/Vazirmatn-Regular.ttf \
+ && curl -fsSL -o /usr/local/share/fonts/vazirmatn/Vazirmatn-Bold.ttf https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf/Vazirmatn-Bold.ttf \
+ && fc-cache -f \
+ && git clone -q --depth 1 https://github.com/LyoSU/quote-api /opt/quote-api && cd /opt/quote-api \
+ && rm -rf .git test test-*.js \
+ && sed -i 's/^  max: 20,$/  max: 1000000,/' app.js \
+ && sed -i "s/app.listen(port, () => {/app.listen(port, '127.0.0.1', () => {/" app.js \
+ && npm ci --omit=dev \
+ && node -e "require('canvas');require('sharp');console.log('quote-api deps ok')" \
+ && rm -rf /var/lib/apt/lists/* /root/.cache /root/.npm
+
 RUN ARCH="$(uname -m)" && case "$ARCH" in aarch64|arm64) N=arm64 ;; *) N=amd64 ;; esac \
  && curl -fsSL -o /tmp/ngrok.tgz "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-${N}.tgz" \
  && tar -xzf /tmp/ngrok.tgz -C /usr/local/bin ngrok && chmod +x /usr/local/bin/ngrok \
