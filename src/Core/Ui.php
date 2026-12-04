@@ -584,7 +584,8 @@ final class Ui
 
     public static function ping(int $ms): string
     {
-        return L('پینگ: ', 'Ping: ') . fa((string) $ms) . L(" میلی‌ثانیه\n", " ms\n") . (Lang::is('en') ? self::PING_LINES_EN : self::PING_LINES)[array_rand((Lang::is('en') ? self::PING_LINES_EN : self::PING_LINES))];
+        $lines = Lang::is('en') ? self::PING_LINES_EN : self::PING_LINES;
+        return card('🏓 ' . L('پینگ: ', 'Ping: ') . fa((string) $ms) . L(' میلی‌ثانیه', ' ms'), $lines[array_rand($lines)]);
     }
 
     public static function diceHello(string $emoji, int $value): string
@@ -677,7 +678,7 @@ final class Ui
     {
         $c = static fn(string $cmd, string $d) => ['command' => $cmd, 'description' => $d];
         $base = [
-            $c('start', L('🏠 شروع', '🏠 Start')),
+            $c('start', L('🔄 شروع مجدد', '🔄 Restart')),
             $c('help', L('📘 راهنما', '📘 Help')),
             $c('voice', L('🎙 انتخاب صدای نالین', '🎙 Choose Nullin\'s voice')),
             $c('forget', L('🧹 پاک کردن حافظه‌ی نالین', '🧹 Clear Nullin\'s memory')),

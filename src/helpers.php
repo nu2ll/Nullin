@@ -156,3 +156,8 @@ function divider(): string
 {
     return '━━━━━━━━━━━━';
 }
+
+function card(string $title, string $body): string
+{
+    return Rich::RAW . '<aside><b>' . $title . '</b></aside><blockquote>' . str_replace("\n", '<br>', trim($body, "\n")) . '</blockquote>';
+}

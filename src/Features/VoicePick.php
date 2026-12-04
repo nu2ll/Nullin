@@ -84,9 +84,12 @@ final class VoicePick
 
         [$e, $dFa, $dEn] = self::VOICES[$cur];
         $d    = L($dFa, $dEn);
-        $text = L(
-            "🎙 <b>صدای نالین</b>\n\nصدای فعلی تو: <b>{$e} {$cur}</b> · {$d}\n\nیکی از صداها رو بزن تا همون لحظه فعال بشه.\nاز این به بعد تو هر چتی (پیوی، گروه، مهمان و...) \nوقتی نالین برای تو ویس بفرسته، با همین حرف می‌زنه.",
-            "🎙 <b>Nullin’s voice</b>\n\nYour current voice: <b>{$e} {$cur}</b> · {$d}\n\nTap a voice to switch to it right away.\nFrom now on, in every chat (private, group, guest and so on),\nthis is the voice Nullin will use when it sends you a voice message."
+        $text = card(
+            L('🎙 صدای نالین', '🎙 Nullin’s voice'),
+            L(
+                "صدای فعلی تو: <b>{$e} {$cur}</b> · {$d}\n\nیکی از صداها رو بزن تا همون لحظه فعال بشه.\nاز این به بعد تو هر چتی (پیوی، گروه، مهمان و...) \nوقتی نالین برای تو ویس بفرسته، با همین حرف می‌زنه.",
+                "Your current voice: <b>{$e} {$cur}</b> · {$d}\n\nTap a voice to switch to it right away.\nFrom now on, in every chat (private, group, guest and so on),\nthis is the voice Nullin will use when it sends you a voice message."
+            )
         );
 
         return [$text, ikb($rows)];

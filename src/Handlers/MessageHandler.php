@@ -348,7 +348,7 @@ final class MessageHandler
             case 'ping':
                 $t0 = microtime(true);
                 $tg->call('getMe', [], 10);
-                Rich::replyWithButton($msg, Ui::ping((int) round((microtime(true) - $t0) * 1000)), 'Nullin', 'noop', null);
+                Rich::sendHtml($chatId, Ui::ping((int) round((microtime(true) - $t0) * 1000)), (int) $msg['message_id'], ikb([[btn('Nullin', 'noop', null)]]));
                 return true;
 
             case 'games':

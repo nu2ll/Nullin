@@ -43,8 +43,7 @@ final class GamesMenu
 
     private static function text(array $from): string
     {
-        return L("<b>🎮 بازی‌ها</b>\n", "<b>🎮 Games</b>\n") . divider() . "\n"
-            . L('👤 ', '👤 ') . safeName($from) . L(" بازی رو انتخاب کن؛\nهمین پیام تبدیل به بازی می‌شه 👇", " pick a game;\nthis very message turns into the game 👇");
+        return card(L('🎮 بازی‌ها', '🎮 Games'), '👤 ' . safeName($from) . L(" بازی رو انتخاب کن؛\nهمین پیام تبدیل به بازی می‌شه 👇", " pick a game;\nthis very message turns into the game 👇"));
     }
 
     private static function keyboard(): array

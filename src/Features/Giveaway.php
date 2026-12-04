@@ -72,10 +72,13 @@ final class Giveaway
 
     private static function targetText(int $uid): string
     {
-        $head = L("🎁 <b>ساخت قرعه‌کشی</b>\n\n🎯 قرعه‌کشی کجا برگزار بشه؟\n", "🎁 <b>Create giveaway</b>\n\n🎯 Where should the giveaway be held?\n");
-        return Store::get('gw_known', (string) $uid)
-            ? $head . L("از دکمه‌ها کانال یا گروهت رو انتخاب کن،\nیا آیدی جدیدی بفرست.", "Choose your channel or group with the buttons,\nor send a new ID.")
-            : $head . L('آیدی کانال یا گروهت رو بفرست.', 'Send the ID of your channel or group.');
+        $head = L("🎯 قرعه‌کشی کجا برگزار بشه؟\n", "🎯 Where should the giveaway be held?\n");
+        return card(
+            L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'),
+            Store::get('gw_known', (string) $uid)
+                ? $head . L("از دکمه‌ها کانال یا گروهت رو انتخاب کن،\nیا آیدی جدیدی بفرست.", "Choose your channel or group with the buttons,\nor send a new ID.")
+                : $head . L('آیدی کانال یا گروهت رو بفرست.', 'Send the ID of your channel or group.')
+        );
     }
 
     private static function cancelKeyboard(): array
@@ -148,7 +151,7 @@ final class Giveaway
         $id  = substr(md5($uid . '|' . $q . '|' . intdiv(time(), 600)), 0, 10);
         Store::set('gw_draft', $id, ['q' => mb_substr($q, 0, 300), 'owner' => $uid]);
         return Ui::article('gwi_' . $id, 'gift', L('🎁 قرعه‌کشی: ', '🎁 Giveaway: ') . mb_substr($q, 0, 60), L('بزن تا بسازمش', 'Tap to create it'),
-            L("<b>🎁 قرعه‌کشی</b>\n\n⏳ دارم آماده‌اش می‌کنم...", "<b>🎁 Giveaway</b>\n\n⏳ Getting it ready..."), ikb([[btn(L('⏳ صبر کن...', '⏳ Hold on...'), 'noop', null)]]));
+            card(L('🎁 قرعه‌کشی', '🎁 Giveaway'), L('⏳ دارم آماده‌اش می‌کنم...', '⏳ Getting it ready...')), ikb([[btn(L('⏳ صبر کن...', '⏳ Hold on...'), 'noop', null)]]));
     }
 
     /** Runs $f in the giveaway's own language so every public edit stays in it, whoever or whatever triggered it. */
@@ -464,12 +467,14 @@ final class Giveaway
 
     private static function publicTextRaw(array $g, int $count): string
     {
-        return L("🎁 <b>قرعه‌کشی!</b>\n\n", "🎁 <b>Giveaway!</b>\n\n")
-            . L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($g['prize']) . "</b>\n"
+        return card(
+            L('🎁 قرعه‌کشی!', '🎁 Giveaway!'),
+            L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($g['prize']) . "</b>\n"
             . L('👑 تعداد برنده: <b>', '👑 Winners: <b>') . fa($g['winners']) . L("</b> نفر\n", "</b>\n")
             . L('⏳ پایان: <b>', '⏳ Ends: <b>') . self::when((int) $g['ends']) . "</b>\n"
             . L('👥 شرکت‌کننده‌ها: <b>', '👥 Participants: <b>') . fa(number_format($count)) . L("</b> نفر\n\n", "</b>\n\n")
-            . L('برای شرکت، دکمه‌ی زیر رو بزن 👇', 'Tap the button below to join 👇');
+            . L('برای شرکت، دکمه‌ی زیر رو بزن 👇', 'Tap the button below to join 👇')
+        );
     }
 
     private static function joinKeyboard(string $id): array
@@ -499,13 +504,13 @@ final class Giveaway
 
     private static function resultTextRaw(array $g): string
     {
-        $head = L("🎉 <b>قرعه‌کشی تموم شد!</b>\n\n", "🎉 <b>The giveaway is over!</b>\n\n");
-        $body = L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($g['prize']) . "</b>\n"
+        $title = L('🎉 قرعه‌کشی تموم شد!', '🎉 The giveaway is over!');
+        $body  = L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($g['prize']) . "</b>\n"
             . L('👥 شرکت‌کننده‌ها: <b>', '👥 Participants: <b>') . fa(number_format((int) $g['total'])) . L("</b> نفر\n\n", "</b>\n\n");
         if (!$g['won']) {
-            return $head . $body . L('😕 کسی شرکت نکرد، برنده‌ای نداریم.', '😕 Nobody joined, so there are no winners.');
+            return card($title, $body . L('😕 کسی شرکت نکرد، برنده‌ای نداریم.', '😕 Nobody joined, so there are no winners.'));
         }
-        return $head . $body . L("👑 <b>برنده‌ها:</b>\n", "👑 <b>Winners:</b>\n") . self::winnerList($g['won']) . L("\n\nمبارک باشه 🎊", "\n\nCongratulations 🎊");
+        return card($title, $body . L("👑 <b>برنده‌ها:</b>\n", "👑 <b>Winners:</b>\n") . self::winnerList($g['won']) . L("\n\nمبارک باشه 🎊", "\n\nCongratulations 🎊"));
     }
 
     private static function link(array $g): ?string
@@ -524,16 +529,22 @@ final class Giveaway
     {
         $where = ($g['type'] === 'channel' ? '📢 ' : '👥 ') . h($g['title']);
         if ($g['status'] === 'cancel') {
-            return L("❌ <b>قرعه‌کشی لغو شد</b>", "❌ <b>Giveaway cancelled</b>") . "\n\n{$where}\n🏆 " . h($g['prize']);
+            return card(L('❌ قرعه‌کشی لغو شد', '❌ Giveaway cancelled'), "{$where}\n🏆 " . h($g['prize']));
         }
         if ($g['status'] === 'done') {
-            return L("🏁 <b>قرعه‌کشی انجام شد</b>", "🏁 <b>Giveaway drawn</b>") . "\n\n{$where}\n🏆 " . h($g['prize']) . "\n"
+            return card(
+                L('🏁 قرعه‌کشی انجام شد', '🏁 Giveaway drawn'),
+                "{$where}\n🏆 " . h($g['prize']) . "\n"
                 . L('👥 شرکت‌کننده‌ها: ', '👥 Participants: ') . fa(number_format((int) $g['total'])) . "\n\n"
-                . ($g['won'] ? L("👑 <b>برنده‌ها:</b>\n", "👑 <b>Winners:</b>\n") . self::winnerList($g['won']) : L('😕 کسی شرکت نکرد.', '😕 Nobody joined.'));
+                . ($g['won'] ? L("👑 <b>برنده‌ها:</b>\n", "👑 <b>Winners:</b>\n") . self::winnerList($g['won']) : L('😕 کسی شرکت نکرد.', '😕 Nobody joined.'))
+            );
         }
-        return L("✅ <b>قرعه‌کشی فعاله</b>", "✅ <b>Giveaway is active</b>") . "\n\n{$where}\n🏆 " . h($g['prize']) . "\n"
+        return card(
+            L('✅ قرعه‌کشی فعاله', '✅ Giveaway is active'),
+            "{$where}\n🏆 " . h($g['prize']) . "\n"
             . '👑 ' . fa($g['winners']) . L(' برنده · ⏳ ', ' winners · ⏳ ') . self::when((int) $g['ends']) . "\n"
-            . L('👥 شرکت‌کننده‌ها: <b>', '👥 Participants: <b>') . fa(number_format(self::count($g['id']))) . L('</b> نفر', '</b>');
+            . L('👥 شرکت‌کننده‌ها: <b>', '👥 Participants: <b>') . fa(number_format(self::count($g['id']))) . L('</b> نفر', '</b>')
+        );
     }
 
     private static function managerKeyboard(array $g, string $ask = ''): array
@@ -603,8 +614,8 @@ final class Giveaway
             $w['step']     = 'confirm';
             Store::set('gw_wiz', (string) $uid, $w);
             $g = $w['g'] + ['ends' => $w['g']['dur'] ? time() + $w['g']['dur'] : 0];
-            Rich::editMsg($chat, $mid, L("👀 <b>پیش‌نمایش:</b>\n\n", "👀 <b>Preview:</b>\n\n") . self::publicText($g, 0) . "\n\n" . divider() . "\n"
-                . L('منتشرش کنم تو «<b>' . h($g['chat']['title']) . '</b>»؟', 'Publish it in “<b>' . h($g['chat']['title']) . '</b>”?'), ikb([
+            Rich::editMsg($chat, $mid, Rich::RAW . '<aside><b>' . L('👀 پیش‌نمایش', '👀 Preview') . '</b></aside>' . substr(self::publicText($g, 0), strlen(Rich::RAW)) . '<hr/><p>'
+                . L('منتشرش کنم تو «<b>' . h($g['chat']['title']) . '</b>»؟', 'Publish it in “<b>' . h($g['chat']['title']) . '</b>”?') . '</p>', ikb([
                     [btn(L('✅ انتشار', '✅ Publish'), 'gw:go', 'success'), btn(L('❌ لغو', '❌ Cancel'), 'gw:x', null)],
                 ]));
             $tg->answer($cq);
