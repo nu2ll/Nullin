@@ -102,21 +102,23 @@ final class Ui
             $links[$ch] = '<a href="' . h($ch) . '">' . L('کانال نالین', 'Nullin channel') . '</a>';
         }
         $html = Rich::RAW
-            . '<h3>' . L('سلام ', 'Hi ') . safeName($from) . L(' 👋 من نالین‌ام', " 👋 I'm Nullin") . '</h3>'
-            . '<aside>𝓝𝓾𝓵𝓵𝓲𝓷 👾<br>' . L('اسمم <code>null</code>‌ـه، ولی دستم پره 😉', 'My name is <code>null</code>, but my hands are full 😉') . '</aside>'
+            . '<aside><b>' . L('سلام ', 'Hi ') . safeName($from) . L(' 👋 من نالین‌ام', " 👋 I'm Nullin") . '</b></aside>'
             . '<blockquote>' . L('یه ربات اینلاین و همه‌کاره با هوش مصنوعی 👾', 'an inline, do-it-all bot powered by AI 👾') . '<br><br>'
             . L('✨ تو <b>هر چتی</b> بنویس', '✨ In <b>any chat</b> just type') . '<br>'
             . "<code>@{$bot}</code><br>"
             . L('و از منو انتخاب کن،', 'and pick from the menu,') . '<br>'
             . L('یا همین‌جا مستقیم باهام حرف بزن؛', 'or talk to me right here;') . '<br><br>'
-            . L('🚀 دکمه‌ی پایین رو بزن و ببین چه کارایی ازم برمیاد!', '🚀 Tap the button below and see what I can do!') . '</blockquote>'
-            . '<table bordered>'
-            . '<tr><td>' . L('👾 نام: ', '👾 Name: ') . '<b>' . L('نالین', 'Nullin') . '</b></td><td>' . L('🔖 نسخه: ', '🔖 Version: ') . '<code>' . h((string) App::cfg('bot_version', '3.0.0')) . '</code></td></tr>'
-            . '<tr><td>' . L('👨‍💻 سازنده: ', '👨‍💻 Creator: ') . '<b>' . h((string) App::cfg('creator_name', 'Arown')) . '</b></td><td>' . L('🌐 زبان: ', '🌐 Language: ') . '<b>FA / EN</b></td></tr>'
-            . '</table>';
+            . L('🚀 دکمه‌ی پایین رو بزن و ببین چه کارایی ازم برمیاد!', '🚀 Tap the button below and see what I can do!') . '</blockquote>';
         if ($links) {
-            $html .= '<hr/><h4>' . L('📢 کانال و گروه‌های نالین', '📢 Nullin channels and groups') . '</h4>'
-                . '<p>' . implode(' ✦ ', $links) . '</p>';
+            $html .= '<hr/><h4>' . L('📢 کانال و گروه‌های نالین', '📢 Nullin channels and groups') . '</h4><table bordered>';
+            foreach (array_chunk(array_values($links), 2) as $row) {
+                $html .= '<tr>';
+                foreach ($row as $l) {
+                    $html .= '<td align="center">' . $l . '</td>';
+                }
+                $html .= '</tr>';
+            }
+            $html .= '</table>';
         }
         return $html;
     }
