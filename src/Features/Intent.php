@@ -206,7 +206,7 @@ final class Intent
                     return null;
                 }
                 $res = Calculator::evaluate($arg);
-                return ['text' => '🧮 <code>' . h(Calculator::normalize($arg)) . '</code>' . "\n= <b>" . h($res) . '</b>'];
+                return ['text' => card(L('🧮 ماشین‌حساب نالین', '🧮 Nullin calculator'), '<code>' . h(Calculator::normalize($arg)) . '</code>' . "\n= <b>" . h($res) . '</b>')];
 
             case 'nid':
                 $code = Tools::normalizeNid($arg);

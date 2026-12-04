@@ -117,7 +117,7 @@ final class Whisper
 
     public static function emptyText(): string
     {
-        return L('⚠️ به نظر میرسه متنی برای نجوا وارد نکردی', '⚠️ Looks like you didn’t enter any text for the whisper');
+        return boxOnly(L('⚠️ به نظر میرسه متنی برای نجوا وارد نکردی', '⚠️ Looks like you didn’t enter any text for the whisper'));
     }
 
     public static function emptyKeyboard(): array
@@ -133,7 +133,7 @@ final class Whisper
             'whisper',
             L('📨 درخواست نجوا', '📨 Whisper request'),
             L('🆔 آیدی عددی من: ', '🆔 My numeric ID: ') . $id,
-            L('🆔 آیدی عددی من: <code>', '🆔 My numeric ID: <code>') . $id . L("</code>\n\n👇 برای نجوا به من دکمه زیر رو بزن", "</code>\n\n👇 Tap the button below to whisper to me"),
+            boxOnly(L('🆔 آیدی عددی من: <code>', '🆔 My numeric ID: <code>') . $id . L("</code>\n\n👇 برای نجوا به من دکمه زیر رو بزن", "</code>\n\n👇 Tap the button below to whisper to me")),
             ikb([[self::switchBtn(L('ارسال به ', 'Send to ') . mb_substr(userName($from), 0, 24), 'nj ' . $id . ' ', null)]])
         );
     }
@@ -220,23 +220,23 @@ final class Whisper
     {
         $n = count(self::recipients($w));
         if ($n > 1) {
-            return L('📫 یک نجوای چندنفره برای ' . fa($n) . " نفر ارسال شد\n", '📫 A group whisper was sent to ' . $n . " people\n") . self::mention($w);
+            return boxOnly(L('📫 یک نجوای چندنفره برای ' . fa($n) . " نفر ارسال شد\n", '📫 A group whisper was sent to ' . $n . " people\n") . self::mention($w));
         }
-        return L('📫 یک نجوا برای ', '📫 A whisper was sent to ') . self::mention($w) . L(' ارسال شد', '');
+        return boxOnly(L('📫 یک نجوا برای ', '📫 A whisper was sent to ') . self::mention($w) . L(' ارسال شد', ''));
     }
 
     public static function seenText(array $w): string
     {
         $rs = self::recipients($w);
         if (count($rs) <= 1) {
-            return L('📭 نجوای ', '📭 Whisper to ') . self::mention($w) . L(' مشاهده شد 🔹', ' was seen 🔹');
+            return boxOnly(L('📭 نجوای ', '📭 Whisper to ') . self::mention($w) . L(' مشاهده شد 🔹', ' was seen 🔹'));
         }
         $readers = (array) ($w['readers'] ?? []);
         $names   = [];
         foreach ($readers as $id => $name) {
             $names[] = '<u>' . userTag((int) $id, (string) $name) . '</u>';
         }
-        return L('📭 نجوای ', '📭 Whisper to ') . implode(L('، ', ', '), $names) . L(' مشاهده شد (', ' was seen (') . fa(count($readers)) . L(' از ', ' of ') . fa(count($rs)) . ') 🔹';
+        return boxOnly(L('📭 نجوای ', '📭 Whisper to ') . implode(L('، ', ', '), $names) . L(' مشاهده شد (', ' was seen (') . fa(count($readers)) . L(' از ', ' of ') . fa(count($rs)) . ') 🔹');
     }
 
     public static function draft(array $from, string $text, array $opts): string

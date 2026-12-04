@@ -691,7 +691,7 @@ final class InlineHandler
             'calc',
             "🧮 = {$result}",
             $pretty,
-            "🧮 <code>" . h($pretty) . "</code>\n= <b>" . h($result) . '</b>'
+            card(L('🧮 ماشین‌حساب نالین', '🧮 Nullin calculator'), '<code>' . h($pretty) . "</code>\n= <b>" . h($result) . '</b>')
         )], 300, false);
     }
 

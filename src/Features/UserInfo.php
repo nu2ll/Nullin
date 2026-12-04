@@ -231,7 +231,7 @@ final class UserInfo
         $n    = static fn($v) => fa(number_format((int) ($v ?? 0)));
 
         $unknown = L('نامشخص', 'Unknown');
-        return L("<b>🔍 استعلام کاربر</b>\n\n", "<b>🔍 User lookup</b>\n\n")
+        return titled(L("<b>🔍 استعلام کاربر</b>\n\n", "<b>🔍 User lookup</b>\n\n")
             . L('🆔 آیدی: ', '🆔 ID: ') . '<code>' . (int) $d['id'] . "</code>\n"
             . L('👤 نام: ', '👤 Name: ') . ($name !== '' ? userTag((int) $d['id'], $name) : $unknown) . "\n"
             . L('📶 وضعیت: ', '📶 Status: ') . (!empty($p['is_active']) ? L('✅ فعال', '✅ Active') : L('💤 غیرفعال', '💤 Inactive')) . (!empty($p['is_bot']) ? L(' · 🤖 ربات', ' · 🤖 Bot') : '') . "\n\n"
@@ -239,7 +239,7 @@ final class UserInfo
             . L('📅 از ', '📅 From ') . self::isoToJalali($p['first_msg_date'] ?? null) . L(' تا ', ' to ') . self::isoToJalali($p['last_msg_date'] ?? null) . "\n"
             . L('💬 پیام‌ها: ', '💬 Messages: ') . $n($s['total_msg_count'] ?? 0) . L(' (تو گروه‌ها: ', ' (in groups: ') . $n($s['msg_in_groups_count'] ?? 0) . ")\n"
             . L('👥 گروه‌ها: ', '👥 Groups: ') . $n($s['total_groups'] ?? 0) . L(' · ادمین در ', ' · admin in ') . $n($s['adm_in_groups'] ?? 0) . "\n"
-            . L('🔁 تغییر یوزرنیم: ', '🔁 Username changes: ') . $n($s['usernames_count'] ?? 0) . L(' · تغییر اسم: ', ' · name changes: ') . $n($s['names_count'] ?? 0);
+            . L('🔁 تغییر یوزرنیم: ', '🔁 Username changes: ') . $n($s['usernames_count'] ?? 0) . L(' · تغییر اسم: ', ' · name changes: ') . $n($s['names_count'] ?? 0), true);
     }
 
     public static function funstatShort(array $d): string

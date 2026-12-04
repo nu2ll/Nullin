@@ -354,10 +354,7 @@ final class PriceCard
             $tg->react($chatId, (int) $msg['message_id'], '👍');
         }
         $rich = '<img src="tg://photo?id=card"/>'
-              . '<blockquote><p>' . $p['head'] . '</p>'
-              . '<blockquote><p>' . implode('<br>', $p['g1']) . '</p>'
-              . ($p['g2'] ? '<blockquote><p>' . implode('<br>', $p['g2']) . '</p></blockquote>' : '')
-              . '</blockquote></blockquote>'
+              . cardBlock($p['head'], implode("\n", array_merge($p['g1'], $p['g2'])))
               . Rich::buttonsHtml($p['kb']);
 
         $png = self::render($p['render']);
@@ -368,7 +365,7 @@ final class PriceCard
 
     private static function inlineText(array $p): string
     {
-        return $p['head'] . "\n" . implode("\n", $p['g1']) . ($p['g2'] ? "\n" . implode("\n", $p['g2']) : '');
+        return card($p['head'], implode("\n", array_merge($p['g1'], $p['g2'])));
     }
 
     public static function inlineArticle(array $m): ?array

@@ -201,6 +201,6 @@ final class Fonts
         foreach ($all as $i => [, $styled]) {
             $lines[] = fa($i + 1) . '. <code>' . h($styled) . '</code>';
         }
-        return L('<b>✨ فونت‌های «', '<b>✨ Fonts for “') . h(mb_substr($text, 0, self::MAX_LEN)) . L("»</b>\n<i>روی هر کدوم بزنی کپی می‌شه 👇</i>\n\n", "”</b>\n<i>Tap any one to copy it 👇</i>\n\n") . implode("\n", $lines);
+        return titled(L('<b>✨ فونت‌های «', '<b>✨ Fonts for “') . h(mb_substr($text, 0, self::MAX_LEN)) . L("»</b>\n<i>روی هر کدوم بزنی کپی می‌شه 👇</i>\n\n", "”</b>\n<i>Tap any one to copy it 👇</i>\n\n") . implode("\n", $lines));
     }
 }

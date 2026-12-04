@@ -255,7 +255,9 @@ final class Business
         $prevLang = Lang::get();
         Lang::set(Lang::forUser(['id' => (int) $conn['owner']]));
         $f    = (array) ($src['from'] ?? $src['chat'] ?? []);
-        $head = L('💾 <b>پیام ذخیره‌شده</b>', '💾 <b>Saved message</b>') . "\n\n" . self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? ''));
+        $title = L('💾 پیام ذخیره‌شده', '💾 Saved message');
+        $who   = self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? ''));
+        $head  = '💾 <b>' . L('پیام ذخیره‌شده', 'Saved message') . "</b>\n\n" . $who;
         $text = self::digest($src);
         Lang::set($prevLang);
 
@@ -263,12 +265,12 @@ final class Business
         $ref  = self::mediaRef($src);
         if ($ref === null) {
             if ($text !== '') {
-                Rich::send($chat, $head . "\n<blockquote>" . h($text) . '</blockquote>');
+                Rich::send($chat, card($title, $who . "\n\n" . h($text)));
             }
             return;
         }
         if (isset($ref['params'])) {
-            Rich::send($chat, $head);
+            Rich::send($chat, card($title, $who));
             $r = App::tg()->call($ref['method'], ['chat_id' => $chat] + $ref['params'], 20);
             if (empty($r['ok']) && $text !== '') {
                 Rich::send($chat, '<blockquote>' . h($text) . '</blockquote>');
@@ -278,7 +280,7 @@ final class Business
         $cap     = mb_substr(trim((string) ($src['caption'] ?? '')), 0, 500);
         $capable = !in_array($ref['field'], ['sticker', 'video_note'], true);
         if (!$capable) {
-            Rich::send($chat, $head);
+            Rich::send($chat, card($title, $who));
         }
         $params = ['chat_id' => $chat, $ref['field'] => $ref['id']];
         if ($capable) {
@@ -298,7 +300,7 @@ final class Business
             }
         }
         if (empty($r['ok'])) {
-            Rich::send($chat, $head . ($text !== '' ? "\n<blockquote>" . h($text) . '</blockquote>' : ''));
+            Rich::send($chat, card($title, $who . ($text !== '' ? "\n\n" . h($text) : '')));
         }
     }
 
@@ -644,7 +646,12 @@ final class Business
         }
         $f = (array) ($msg['from'] ?? []);
         $rlm = Lang::is('en') ? '' : "\u{200F}";
-        Rich::send((int) $conn['chat'], $rlm . L('✏️ <b>پیام ویرایش‌شده</b>', '✏️ <b>Edited message</b>') . "\n\n" . self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? '')) . "\n\n" . $rlm . L('قبل:', 'Before:') . "\n<blockquote>" . h($old['text']) . "</blockquote>\n" . $rlm . L('بعد:', 'After:') . "\n<blockquote>" . h(mb_substr($new, 0, 1500)) . '</blockquote>');
+        Rich::send((int) $conn['chat'], card(
+            L('✏️ پیام ویرایش‌شده', '✏️ Edited message'),
+            self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? '')) . "\n\n"
+            . $rlm . '<b>' . L('قبل:', 'Before:') . "</b>\n" . h($old['text']) . "\n\n"
+            . $rlm . '<b>' . L('بعد:', 'After:') . "</b>\n" . h(mb_substr($new, 0, 1500))
+        ));
     }
 
     public static function onDeleted(array $d): void
@@ -677,8 +684,7 @@ final class Business
                 if ($sent++ >= 10) {
                     continue;
                 }
-                $head = L("🗑 <b>پیام پاک‌شده</b>", "🗑 <b>Deleted message</b>") . "\n\n" . self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''));
-                Rich::send($chat, $head);
+                Rich::send($chat, card(L('🗑 پیام پاک‌شده', '🗑 Deleted message'), self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''))));
                 $r = $tg->call($media['method'], ['chat_id' => $chat] + $media['params'], 20);
                 if (empty($r['ok'])) {
                     Rich::send($chat, '<blockquote>' . h($m['text']) . '</blockquote>');
@@ -686,18 +692,20 @@ final class Business
                 continue;
             }
             if (!is_array($media) || empty($media['id'])) {
-                $lines[] = self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? '')) . "\n<blockquote>" . h($m['text']) . '</blockquote>';
+                $lines[] = self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? '')) . "\n" . h($m['text']);
                 continue;
             }
             if ($sent++ >= 10) {
                 continue;
             }
-            $head    = L("🗑 <b>پیام پاک‌شده</b>", "🗑 <b>Deleted message</b>") . "\n\n" . self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''));
+            $title   = L('🗑 پیام پاک‌شده', '🗑 Deleted message');
+            $who     = self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''));
+            $head    = '🗑 <b>' . L('پیام پاک‌شده', 'Deleted message') . "</b>\n\n" . $who;
             $cap     = (string) ($m['cap'] ?? '');
             $capable = !in_array($media['method'], ['sendSticker', 'sendVideoNote'], true);
             $caption = $head . ($cap !== '' ? "\n<blockquote>" . h($cap) . '</blockquote>' : '');
             if (!$capable) {
-                Rich::send($chat, $head);
+                Rich::send($chat, card($title, $who));
             }
             $params = ['chat_id' => $chat, $media['field'] => $media['id']];
             if ($capable) {
@@ -705,11 +713,11 @@ final class Business
             }
             $r = $tg->call($media['method'], $params, 20);
             if (empty($r['ok'])) {
-                Rich::send($chat, $head . "\n<blockquote>" . h($m['text']) . '</blockquote>');
+                Rich::send($chat, card($title, $who . "\n\n" . h($m['text'])));
             }
         }
         if ($lines) {
-            Rich::send($chat, L("🗑 <b>پیام پاک‌شده</b>", "🗑 <b>Deleted message</b>") . "\n\n" . implode("\n\n", array_slice($lines, 0, 10)));
+            Rich::send($chat, card(L('🗑 پیام پاک‌شده', '🗑 Deleted message'), implode("\n\n" . divider() . "\n\n", array_slice($lines, 0, 10))));
         }
     }
 

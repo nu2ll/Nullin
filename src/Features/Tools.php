@@ -29,8 +29,8 @@ final class Tools
 
     public static function passwordText(int $length): string
     {
-        return L("<b>🔑 پسورد ساز</b>\n\n<code>", "<b>🔑 Password maker</b>\n\n<code>") . h(self::password($length)) . "</code>\n\n"
-            . L('📏 طول: ', '📏 Length: ') . fa($length) . L(' · 💪 قدرت: خیلی قوی', ' · 💪 Strength: very strong') . L("\n<i>روی پسورد بزن تا کپی بشه</i>", "\n<i>Tap the password to copy it</i>");
+        return titled(L("<b>🔑 پسورد ساز</b>\n\n<code>", "<b>🔑 Password maker</b>\n\n<code>") . h(self::password($length)) . "</code>\n\n"
+            . L('📏 طول: ', '📏 Length: ') . fa($length) . L(' · 💪 قدرت: خیلی قوی', ' · 💪 Strength: very strong') . L("\n<i>روی پسورد بزن تا کپی بشه</i>", "\n<i>Tap the password to copy it</i>"));
     }
 
     public static function passwordKeyboard(): array
@@ -50,7 +50,7 @@ final class Tools
     public static function coinResult(): string
     {
         $r = random_int(0, 1) ? L('🦁 <b>شیر</b>', '🦁 <b>Heads</b>') : L('➖ <b>خط</b>', '➖ <b>Tails</b>');
-        return L("<b>🪙 سکه</b>\n\nسکه چرخید و چرخید و... {$r} اومد!", "<b>🪙 Coin</b>\n\nThe coin spun and spun and... {$r}!");
+        return titled(L("<b>🪙 سکه</b>\n\nسکه چرخید و چرخید و... {$r} اومد!", "<b>🪙 Coin</b>\n\nThe coin spun and spun and... {$r}!"));
     }
 
     public static function hafezUrl(int $n = 0): string
@@ -132,10 +132,10 @@ final class Tools
     public static function nidText(string $code): string
     {
         $ok = self::isValidNid($code);
-        return L("<b>🪪 بررسی کد ملی</b>\n\n", "<b>🪪 National ID check</b>\n\n")
+        return titled(L("<b>🪪 بررسی کد ملی</b>\n\n", "<b>🪪 National ID check</b>\n\n")
             . L('کد: <code>', 'Code: <code>') . self::nidDisplay($code) . "</code>\n"
             . ($ok ? L('✅ ساختار این کد <b>درسته</b>.', '✅ The structure of this code is <b>valid</b>.') : L('❌ ساختار این کد <b>اشتباهه</b>.', '❌ The structure of this code is <b>wrong</b>.')) . "\n\n"
-            . L("<i>⚠️ فقط رقم کنترل بررسی شده،\nنه ثبت واقعی در ثبت‌احوال.</i>", "<i>⚠️ Only the check digit was verified,\nnot the actual civil registry.</i>");
+            . L("<i>⚠️ فقط رقم کنترل بررسی شده،\nنه ثبت واقعی در ثبت‌احوال.</i>", "<i>⚠️ Only the check digit was verified,\nnot the actual civil registry.</i>"));
     }
 
     private const CARD_BINS = [
@@ -274,10 +274,10 @@ final class Tools
         $bankLine = $bank !== null
             ? "\n" . L('🏦 بانک: ', '🏦 Bank: ') . L($bank[1], $bank[0])
             : '';
-        return L("<b>💳 بررسی شماره کارت</b>\n\n", "<b>💳 Card number check</b>\n\n")
+        return titled(L("<b>💳 بررسی شماره کارت</b>\n\n", "<b>💳 Card number check</b>\n\n")
             . L('شماره: <code>', 'Number: <code>') . self::cardDisplay($code) . '</code>' . $bankLine . "\n"
             . ($ok ? L('✅ ساختار این شماره <b>درسته</b>.', '✅ The structure of this number is <b>valid</b>.') : L('❌ ساختار این شماره <b>اشتباهه</b>.', '❌ The structure of this number is <b>wrong</b>.')) . "\n\n"
-            . L("<i>⚠️ فقط الگوریتم Luhn و بانک صادرکننده بررسی شده،\nنه صاحب واقعی کارت نزد بانک.</i>", "<i>⚠️ Only the Luhn algorithm and the issuing bank were checked,\nnot the card's actual owner at the bank.</i>");
+            . L("<i>⚠️ فقط الگوریتم Luhn و بانک صادرکننده بررسی شده،\nنه صاحب واقعی کارت نزد بانک.</i>", "<i>⚠️ Only the Luhn algorithm and the issuing bank were checked,\nnot the card's actual owner at the bank.</i>"));
     }
 
     public static function normalizeSheba(string $raw): ?string
@@ -327,10 +327,10 @@ final class Tools
         $bankLine = $bank !== null
             ? "\n" . L('🏦 بانک: ', '🏦 Bank: ') . L($bank[1], $bank[0])
             : '';
-        return L("<b>🏧 بررسی شماره شبا</b>\n\n", "<b>🏧 IBAN (Sheba) check</b>\n\n")
+        return titled(L("<b>🏧 بررسی شماره شبا</b>\n\n", "<b>🏧 IBAN (Sheba) check</b>\n\n")
             . L('شبا: <code>', 'IBAN: <code>') . self::shebaDisplay($code) . '</code>' . $bankLine . "\n"
             . ($ok ? L('✅ رقم کنترل این شبا <b>درسته</b>.', '✅ The check digits of this IBAN are <b>valid</b>.') : L('❌ رقم کنترل این شبا <b>اشتباهه</b>.', '❌ The check digits of this IBAN are <b>wrong</b>.')) . "\n\n"
-            . L("<i>⚠️ فقط رقم کنترل و بانک صادرکننده بررسی شده،\nنه صاحب واقعی حساب نزد بانک.</i>", "<i>⚠️ Only the check digits and the issuing bank were checked,\nnot the account's actual owner at the bank.</i>");
+            . L("<i>⚠️ فقط رقم کنترل و بانک صادرکننده بررسی شده،\nنه صاحب واقعی حساب نزد بانک.</i>", "<i>⚠️ Only the check digits and the issuing bank were checked,\nnot the account's actual owner at the bank.</i>"));
     }
 
     public static function qrUrl(string $text, int $size = 512): string

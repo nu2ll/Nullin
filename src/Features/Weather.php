@@ -259,44 +259,41 @@ final class Weather
         $code  = (int) ($cur['weather_code'] ?? 0);
         $isDay = !empty($cur['is_day']);
         $local = isset($w['utc_offset_seconds']) ? fa(gmdate('H:i', time() + (int) $w['utc_offset_seconds'])) : Jalali::time(time());
-        $place = $d['location']['name'] . ($d['location']['country'] !== '' ? ' · ' . $d['location']['country'] : '');
-        $head  = self::codeEmoji($code, $isDay) . " **" . L('آب‌وهوای', 'Weather in') . " {$place}**\n🕒 " . Clock::dateLine(time()) . ' · ' . L('ساعت محلی', 'local time') . " {$local}\n\n";
+        $place = h($d['location']['name']) . ($d['location']['country'] !== '' ? ' · ' . h($d['location']['country']) : '');
+        $title = self::codeEmoji($code, $isDay) . ' ' . L('آب‌وهوای', 'Weather in') . ' ' . $place;
+        $head  = '🕒 ' . Clock::dateLine(time()) . ' · ' . L('ساعت محلی', 'local time') . " {$local}";
 
         if ($view === 'days') {
-            $rows = [];
+            $l = [];
             foreach (self::dayNames($daily) as $i => $name) {
-                $c      = (int) ($daily['weather_code'][$i] ?? 0);
-                $rain   = (int) ($daily['precipitation_probability_max'][$i] ?? 0);
-                $rows[] = [
-                    $name,
-                    self::codeEmoji($c) . ' ' . self::codeText($c),
-                    self::deg($daily['temperature_2m_max'][$i]) . ' / ' . self::deg($daily['temperature_2m_min'][$i]),
-                    $rain > 0 ? self::pct($rain) : '—',
-                ];
+                $c    = (int) ($daily['weather_code'][$i] ?? 0);
+                $rain = (int) ($daily['precipitation_probability_max'][$i] ?? 0);
+                $l[]  = "📆 <b>{$name}</b>\n" . self::codeEmoji($c) . ' ' . self::codeText($c) . ' · ' . self::deg($daily['temperature_2m_max'][$i]) . ' / ' . self::deg($daily['temperature_2m_min'][$i])
+                    . ($rain > 0 ? ' · ☔ ' . self::pct($rain) : '');
             }
-            return $head . Rich::mdTable([L('روز', 'Day'), L('وضعیت', 'Condition'), L('بیشینه / کمینه', 'High / Low'), '☔ ' . L('بارش', 'Rain')], $rows);
+            return card($title, $head . "\n\n<b>" . L('📅 ۷ روز آینده', '📅 Next 7 days') . "</b>\n\n" . implode("\n\n", $l));
         }
 
-        $rows = [
-            ['🌡 ' . L('دما', 'Temperature'), '**' . self::deg($cur['temperature_2m'] ?? 0) . '** (' . L('حس', 'feels') . ' ' . self::deg($cur['apparent_temperature'] ?? 0) . ')'],
-            ['↕️ ' . L('بیشینه / کمینه', 'High / Low'), self::deg($daily['temperature_2m_max'][0] ?? 0) . ' / ' . self::deg($daily['temperature_2m_min'][0] ?? 0)],
-            ['☁️ ' . L('وضعیت', 'Condition'), self::codeText($code)],
-            ['💧 ' . L('رطوبت', 'Humidity'), self::pct($cur['relative_humidity_2m'] ?? 0)],
-            ['⛅ ' . L('ابر', 'Clouds'), self::pct($cur['cloud_cover'] ?? 0)],
-            ['💨 ' . L('باد', 'Wind'), self::wind($cur)],
-            ['🧭 ' . L('فشار', 'Pressure'), self::pressure($cur)],
+        $l = [
+            '🌡 ' . L('دما', 'Temperature') . ': <b>' . self::deg($cur['temperature_2m'] ?? 0) . '</b> (' . L('حس', 'feels') . ' ' . self::deg($cur['apparent_temperature'] ?? 0) . ')',
+            '↕️ ' . L('بیشینه / کمینه', 'High / Low') . ': ' . self::deg($daily['temperature_2m_max'][0] ?? 0) . ' / ' . self::deg($daily['temperature_2m_min'][0] ?? 0),
+            '☁️ ' . L('وضعیت', 'Condition') . ': ' . self::codeText($code),
+            '💧 ' . L('رطوبت', 'Humidity') . ': ' . self::pct($cur['relative_humidity_2m'] ?? 0),
+            '⛅ ' . L('ابر', 'Clouds') . ': ' . self::pct($cur['cloud_cover'] ?? 0),
+            '💨 ' . L('باد', 'Wind') . ': ' . self::wind($cur),
+            '🧭 ' . L('فشار', 'Pressure') . ': ' . self::pressure($cur),
         ];
         if (!empty($daily['precipitation_probability_max'][0])) {
-            $rows[] = ['☔ ' . L('احتمال بارش', 'Chance of rain'), self::pct($daily['precipitation_probability_max'][0])];
+            $l[] = '☔ ' . L('احتمال بارش', 'Chance of rain') . ': ' . self::pct($daily['precipitation_probability_max'][0]);
         }
         if (!empty($daily['sunrise'][0]) && !empty($daily['sunset'][0])) {
-            $rows[] = ['🌅 ' . L('طلوع', 'Sunrise') . ' / 🌇 ' . L('غروب', 'Sunset'), fa(substr((string) $daily['sunrise'][0], 11, 5)) . ' / ' . fa(substr((string) $daily['sunset'][0], 11, 5))];
+            $l[] = '🌅 ' . L('طلوع', 'Sunrise') . ' ' . fa(substr((string) $daily['sunrise'][0], 11, 5)) . ' · 🌇 ' . L('غروب', 'Sunset') . ' ' . fa(substr((string) $daily['sunset'][0], 11, 5));
         }
         if (isset($d['air']['us_aqi'])) {
-            $pm     = $d['air']['pm2_5'] ?? null;
-            $rows[] = ['🫁 ' . L('کیفیت هوا', 'Air quality'), self::aqi((int) $d['air']['us_aqi']) . ($pm !== null ? ' (PM2.5: ' . fa(round((float) $pm, 1)) . ')' : '')];
+            $pm  = $d['air']['pm2_5'] ?? null;
+            $l[] = '🫁 ' . L('کیفیت هوا', 'Air quality') . ': ' . self::aqi((int) $d['air']['us_aqi']) . ($pm !== null ? ' (PM2.5: ' . fa(round((float) $pm, 1)) . ')' : '');
         }
-        return $head . Rich::mdTable([L('مورد', 'Item'), L('مقدار', 'Value')], $rows);
+        return card($title, $head . "\n\n" . implode("\n", $l));
     }
 
     public static function keyboard(string $hash = '', string $view = 'now'): array

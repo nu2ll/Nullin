@@ -293,12 +293,12 @@ final class Currency
 
     public static function richMessage(string $view = 'fiat'): string
     {
-        $now  = time();
-        $r    = self::rates();
-        $head = '**💱 ' . self::headText() . '**' . "\n🕒 " . Clock::stamp($now);
+        $head  = '💱 ' . self::headText();
+        $stamp = '🕒 ' . Clock::stamp(time());
+        $r     = self::rates();
 
         if ($r === null) {
-            return $head . "\n\n" . self::unavailable();
+            return card($head, $stamp . "\n\n" . self::unavailable());
         }
 
         $chg = $r['chg'] ?? [];
@@ -312,24 +312,25 @@ final class Currency
                 ['🔹 ' . self::goldName('gram'), self::tomanFa($g['gram']) . L(' ت', ' T'), self::pct($chg['gold']['gram'] ?? null)],
                 ['🌕 ' . self::goldName('ounce'), self::usdFa($g['ounce']), self::pct($chg['gold']['ounce'] ?? null)],
             ];
-            $table = Rich::mdTable([L('طلا', 'Gold'), L('قیمت', 'Price'), L('تغییر', 'Change')], $rows);
         } elseif ($view === 'crypto') {
             $title = '🪙 ' . L('ارز دیجیتال', 'Crypto');
             $rows  = [];
             foreach ($r['crypto'] as $key => $v) {
                 $rows[] = [self::label(self::CRYPTO[$key]), self::usdFa($v), self::pct($chg['crypto'][$key] ?? null)];
             }
-            $table = Rich::mdTable([L('ارز', 'Currency'), L('قیمت', 'Price'), L('تغییر', 'Change')], $rows);
         } else {
             $title = '💵 ' . L('ارزها', 'Currencies');
             $rows  = [['💵 ' . L('تتر', 'Tether'), self::tomanFa($r['tether']) . L(' ت', ' T'), self::pct($chg['tether'] ?? null)]];
             foreach ($r['fiat'] as $key => $v) {
                 $rows[] = [self::label(self::FIAT[$key]), self::tomanFa($v) . L(' ت', ' T'), self::pct($chg['fiat'][$key] ?? null)];
             }
-            $table = Rich::mdTable([L('ارز', 'Currency'), L('قیمت', 'Price'), L('تغییر', 'Change')], $rows);
         }
 
-        return $head . "\n\n**{$title}**\n\n" . $table . "\n\n_" . self::sourceNote() . '_';
+        $lines = [];
+        foreach ($rows as $row) {
+            $lines[] = h($row[0]) . ': <b>' . h($row[1]) . '</b> · ' . h($row[2]);
+        }
+        return card($head, $stamp . "\n\n<b>" . h($title) . "</b>\n" . implode("\n", $lines) . "\n\n<i>" . self::sourceNote() . '</i>');
     }
 
     public static function keyboard(string $view = 'fiat'): array

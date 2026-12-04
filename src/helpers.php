@@ -163,6 +163,11 @@ function cardBlock(string $title, string $body): string
     return '<aside><b>' . $title . '</b></aside>' . ($body !== '' ? '<blockquote>' . str_replace("\n", '<br>', $body) . '</blockquote>' : '');
 }
 
+function boxOnly(string $body): string
+{
+    return Rich::RAW . '<blockquote>' . str_replace("\n", '<br>', trim($body, "\n")) . '</blockquote>';
+}
+
 function card(string $title, string $body): string
 {
     return Rich::RAW . cardBlock($title, $body);

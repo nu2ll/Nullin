@@ -331,7 +331,7 @@ final class Downloader
     {
         if (!empty($msg['chat']['id']) && !empty($msg['message_id'])) {
             App::tg()->react($msg['chat']['id'], (int) $msg['message_id'], '👎');
-            Rich::notice($msg, self::genericError());
+            Rich::notice($msg, self::asCard(self::genericError()));
         }
     }
 
@@ -377,7 +377,7 @@ final class Downloader
         $uid = (int) $msg['from']['id'];
         if ($link['site'] === 'github') {
             if (!self::quotaLeft($uid)) {
-                Rich::notice($msg, self::quotaText());
+                Rich::notice($msg, self::asCard(self::quotaText()));
                 return;
             }
             $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
@@ -389,7 +389,7 @@ final class Downloader
             return;
         }
         if (($stop = self::gate($uid, $link)) !== null) {
-            Rich::notice($msg, $stop);
+            Rich::notice($msg, self::asCard($stop));
             return;
         }
         $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
@@ -457,9 +457,27 @@ final class Downloader
         return preg_match('/^-?\d+$/', $fixed) ? (int) $fixed : $fixed;
     }
 
+    /** عنوان وسط‌چین + متن توی کادر؛ اگه خط اول بولد بود همون عنوانه، وگرنه خط اول؛ پیام تک‌خطی دست‌نخورده می‌مونه */
+    private static function asCard(string $text): string
+    {
+        if (str_starts_with($text, Rich::RAW)) {
+            return $text;
+        }
+        $text = trim($text, "\n");
+        if (preg_match('/^([^<\n]*)<b>([^\n]*?)<\/b>[^\S\n]*(?:\n+(.*))?$/su', $text, $m)) {
+            return Rich::RAW . cardBlock($m[1] . $m[2], $m[3] ?? '');
+        }
+        $parts = preg_split('/\n+/', $text, 2) ?: [$text];
+        if (count($parts) === 2 && trim($parts[1]) !== '') {
+            return Rich::RAW . cardBlock($parts[0], $parts[1]);
+        }
+        return $text;
+    }
+
     private static function show(array $t, string $text, ?array $kb = null, ?array $preview = null): void
     {
-        $tg = App::tg();
+        $tg   = App::tg();
+        $text = self::asCard($text);
         if (!empty($t['imid'])) {
             $img = ($preview['url'] ?? '') !== '' ? self::thumbId($t, (string) $preview['url']) : null;
             Rich::editInline($t['imid'], $text, $kb, $img, true, null, false);
@@ -757,7 +775,7 @@ final class Downloader
         }
         if ($ok > 0) {
             $bot = App::botUsername();
-            Rich::sendHtml($job['chat'], ($d = dirMark($job['title'])) . '🎶 <b>' . h(mb_substr($job['title'], 0, 300)) . "</b>\n" . ($job['uploader'] !== '' ? $d . '👤 ' . bidi(h($job['uploader'])) . "\n" : '') . "\n" . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>");
+            Rich::sendHtml($job['chat'], self::asCard(($d = dirMark($job['title'])) . '🎶 <b>' . h(mb_substr($job['title'], 0, 300)) . "</b>\n" . ($job['uploader'] !== '' ? $d . '👤 ' . bidi(h($job['uploader'])) . "\n" : '') . "\n" . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>"));
         }
         $text = '✅ ' . fa((string) $ok) . L(' از ', ' of ') . fa((string) $total) . L(' آهنگ فرستاده شد', ' songs sent');
         if ($stop === 'quota') {
@@ -1199,7 +1217,7 @@ final class Downloader
         if (!empty($job['imid'])) {
             self::show($job, self::stageText($job, L('⏳ آماده‌ی دانلود...', '⏳ Getting ready to download...')));
         } elseif (!$job['card']) {
-            $r = Rich::sendHtml($job['chat'], self::stageText($job, L('⏳ آماده‌ی دانلود...', '⏳ Getting ready to download...')), null, null, null, false);
+            $r = Rich::sendHtml($job['chat'], self::asCard(self::stageText($job, L('⏳ آماده‌ی دانلود...', '⏳ Getting ready to download...'))), null, null, null, false);
             $card = (int) ($r['result']['message_id'] ?? 0);
             if (!$card) {
                 Store::delete('dl_busy', (string) $uid);

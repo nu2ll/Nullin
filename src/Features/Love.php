@@ -16,7 +16,7 @@ final class Love
             'token'    => $token,
             'a'        => $a,
             'b'        => $b,
-            'text'     => L("<b>💘 تطابق عشقی</b>\n\n", "<b>💘 Love match</b>\n\n") . self::tag($ra, $a) . ' ❤️ ' . self::tag($rb, $b) . L("\n\n⏳ دارم عشقشون رو می‌سنجم...", "\n\n⏳ Measuring their love..."),
+            'text'     => titled(L("<b>💘 تطابق عشقی</b>\n\n", "<b>💘 Love match</b>\n\n") . self::tag($ra, $a) . ' ❤️ ' . self::tag($rb, $b) . L("\n\n⏳ دارم عشقشون رو می‌سنجم...", "\n\n⏳ Measuring their love...")),
             'keyboard' => ikb([[btn(L('⏳ صبر کن...', '⏳ Wait...'), 'love:noop', null)]]),
         ];
     }
@@ -46,7 +46,7 @@ final class Love
             . "{$bar}  <b>" . fa($p) . L('٪', '%') . "</b>"
             . ($line !== '' ? "\n" . h($line) : '');
         return [
-            'text'     => $text,
+            'text'     => titled($text),
             'percent'  => $p,
             'keyboard' => ikb([[
                 btn('👤 ' . $a, 'love:noop'),

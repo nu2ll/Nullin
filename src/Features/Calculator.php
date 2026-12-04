@@ -21,9 +21,9 @@ final class Calculator
     {
         $pretty = $expr === self::ERROR ? L('خطا', 'Error') : strtr($expr, ['*' => '×', '/' => '÷', '-' => '−']);
         if ($done) {
-            return L("<b>🧮 ماشین‌حساب نالین</b>\n\n= <b>", "<b>🧮 Nullin calculator</b>\n\n= <b>") . h($pretty) . '</b>';
+            return titled(L("<b>🧮 ماشین‌حساب نالین</b>\n\n= <b>", "<b>🧮 Nullin calculator</b>\n\n= <b>") . h($pretty) . '</b>');
         }
-        return L("<b>🧮 ماشین‌حساب نالین</b>\n\n<code>", "<b>🧮 Nullin calculator</b>\n\n<code>") . h($pretty) . '</code>';
+        return titled(L("<b>🧮 ماشین‌حساب نالین</b>\n\n<code>", "<b>🧮 Nullin calculator</b>\n\n<code>") . h($pretty) . '</code>');
     }
 
     public static function press(string $expr, string $key): string

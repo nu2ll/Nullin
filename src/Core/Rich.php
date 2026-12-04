@@ -50,17 +50,11 @@ final class Rich
         return $id > 0 ? $id : null;
     }
 
-    public static function mdTable(array $head, array $rows): string
-    {
-        $l = ['| ' . implode(' | ', $head) . ' |', '|' . str_repeat(' --- |', count($head))];
-        foreach ($rows as $r) {
-            $l[] = '| ' . implode(' | ', $r) . ' |';
-        }
-        return implode("\n", $l);
-    }
-
     private static function mdPayload(string $md, ?array $kb): array
     {
+        if (str_starts_with($md, self::RAW)) {
+            return self::payload($md, $kb, null);
+        }
         $btn = self::buttonsHtml($kb);
         return ['markdown' => self::markdown($md) . ($btn !== '' ? "\n\n" . $btn : ''), 'is_rtl' => Lang::is('fa')];
     }
