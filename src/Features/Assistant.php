@@ -106,7 +106,7 @@ final class Assistant
         if (is_array($s)) {
             return (!empty($s['is_animated']) || !empty($s['is_video'])) && self::frameId($m) !== null;
         }
-        return (isset($m['animation']) || isset($m['video']) || isset($m['video_note'])) && self::frameId($m) !== null;
+        return isset($m['animation']) || isset($m['video']) || isset($m['video_note']);
     }
 
     /**
@@ -352,15 +352,39 @@ final class Assistant
             $bytes = ($a['file_size'] ?? 0) <= 20_000_000 ? $tg->download($a['file_id']) : null;
             return $bytes ? ['type' => 'media', 'mime' => $a['mime_type'] ?? 'audio/ogg', 'data' => base64_encode($bytes)] : null;
         }
+        $bytes = null;
         if ($fid = self::bestPhoto($m)) {
             $bytes = $tg->download($fid);
-            $info  = $bytes ? @getimagesizefromstring($bytes) : false;
-            if ($info === false) {
-                return null;
+            if (!$bytes || @getimagesizefromstring($bytes) === false) {
+                $bytes = null;
             }
-            return ['type' => 'media', 'mime' => $info['mime'] ?? 'image/jpeg', 'data' => base64_encode($bytes)];
         }
-        return null;
+        $bytes ??= self::grabFrame($m);
+        $info  = $bytes ? @getimagesizefromstring($bytes) : false;
+        if ($info === false) {
+            return null;
+        }
+        return ['type' => 'media', 'mime' => $info['mime'] ?? 'image/jpeg', 'data' => base64_encode($bytes)];
+    }
+
+    private static function grabFrame(array $m): ?string
+    {
+        $v = $m['animation'] ?? $m['video'] ?? $m['video_note'] ?? null;
+        if (!is_array($v) || empty($v['file_id']) || ($v['file_size'] ?? 0) > 20_000_000) {
+            return null;
+        }
+        $raw = App::tg()->download($v['file_id']);
+        if (!$raw) {
+            return null;
+        }
+        $in  = (string) tempnam(sys_get_temp_dir(), 'nl_gf_');
+        $out = $in . '.jpg';
+        file_put_contents($in, $raw);
+        @exec('timeout 20 ffmpeg -y -v error -i ' . escapeshellarg($in) . ' -frames:v 1 -q:v 3 ' . escapeshellarg($out) . ' 2>/dev/null');
+        $img = is_file($out) ? file_get_contents($out) : false;
+        @unlink($in);
+        @unlink($out);
+        return $img !== false && $img !== '' ? $img : null;
     }
 
     public static function kind(array $m): string
@@ -401,7 +425,7 @@ final class Assistant
         if ($file === null) {
             return;
         }
-        $vr = $tg->call('sendVoice', [
+        $vr = $tg->sendRichFile($msg['chat']['id'], 'voice_note', $file, '', (int) $msg['message_id']) ?? $tg->call('sendVoice', [
             'chat_id'          => $msg['chat']['id'],
             'voice'            => new CURLFile($file, 'audio/ogg', 'voice.ogg'),
             'reply_parameters' => ['message_id' => $msg['message_id'], 'allow_sending_without_reply' => true],

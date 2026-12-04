@@ -62,7 +62,7 @@ final class Premium
         $skip = 0;
         foreach ($parts as $i => $p) {
             if ($p !== '' && $p[0] === '<') {
-                if (preg_match('/^<(\/?)(code|pre|tg-emoji)\b/i', $p, $m)) {
+                if (preg_match('/^<(\/?)(code|pre|tg-emoji|tg-thinking)\b/i', $p, $m)) {
                     $skip = max(0, $skip + ($m[1] === '/' ? -1 : 1));
                 }
                 continue;
@@ -75,6 +75,35 @@ final class Premium
             }
         }
         return implode('', $parts);
+    }
+
+    private static function markdown(string $s): string
+    {
+        if ($s === '') {
+            return $s;
+        }
+        $parts = preg_split('/(```.*?```|`[^`\n]*`)/su', $s, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return $s;
+        }
+        foreach ($parts as $i => $p) {
+            if ($i % 2 === 0) {
+                $parts[$i] = self::html($p);
+            }
+        }
+        return implode('', $parts);
+    }
+
+    private static function rich(array &$arr): void
+    {
+        if (isset($arr['rich_message']) && is_array($arr['rich_message'])) {
+            if (isset($arr['rich_message']['html']) && is_string($arr['rich_message']['html'])) {
+                $arr['rich_message']['html'] = self::html($arr['rich_message']['html']);
+            }
+            if (isset($arr['rich_message']['markdown']) && is_string($arr['rich_message']['markdown'])) {
+                $arr['rich_message']['markdown'] = self::markdown($arr['rich_message']['markdown']);
+            }
+        }
     }
 
     private static function field(array &$arr, string $key): void
@@ -114,7 +143,11 @@ final class Premium
             return null;
         }
         $before = $params;
+        self::rich($params);
         switch ($method) {
+            case 'sendRichMessage':
+            case 'sendRichMessageDraft':
+                break;
             case 'sendMessage':
             case 'editMessageText':
                 self::field($params, 'text');
@@ -147,6 +180,7 @@ final class Premium
                     }
                     if (isset($res['input_message_content']) && is_array($res['input_message_content'])) {
                         self::field($params['results'][$i]['input_message_content'], 'message_text');
+                        self::rich($params['results'][$i]['input_message_content']);
                     }
                     self::field($params['results'][$i], 'caption');
                 }
@@ -155,6 +189,7 @@ final class Premium
                 if (isset($params['result']) && is_array($params['result'])) {
                     if (isset($params['result']['input_message_content']) && is_array($params['result']['input_message_content'])) {
                         self::field($params['result']['input_message_content'], 'message_text');
+                        self::rich($params['result']['input_message_content']);
                     }
                     self::field($params['result'], 'caption');
                 }

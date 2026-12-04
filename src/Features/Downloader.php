@@ -917,7 +917,7 @@ final class Downloader
             return true;
         }
         if ($b['file'] === null) {
-            $r = $tg->call('sendAudio', ['chat_id' => $job['chat'], 'audio' => $b['id'], 'reply_parameters' => $reply], 60);
+            $r = $tg->sendRichFile($job['chat'], 'audio', (string) $b['id'], '', $job['reply_to'] ? (int) $job['reply_to'] : null) ?? $tg->call('sendAudio', ['chat_id' => $job['chat'], 'audio' => $b['id'], 'reply_parameters' => $reply], 60);
             if (empty($r['ok'])) {
                 logWarn('dl', 'set cached send failed: ' . (string) ($r['description'] ?? ''));
                 return false;
@@ -986,12 +986,31 @@ final class Downloader
             if ($batch[0]['file'] !== null && !empty($batch[0]['thumb']) && is_file($batch[0]['thumb'])) {
                 $p['thumbnail'] = new CURLFile($batch[0]['thumb'], 'image/jpeg', 'cover.jpg');
             }
-            $r    = $tg->call('sendAudio', $p, 300);
-            $msgs = !empty($r['ok']) ? [$r['result']] : [];
+            $r    = $tg->sendRichFile($job['chat'], 'audio', $batch[0]['file'] !== null ? (string) $batch[0]['file'] : (string) $batch[0]['id'], '', $job['reply_to'] ? (int) $job['reply_to'] : null, null, [
+                'title'     => $m['title'] ?? null,
+                'performer' => $m['performer'] ?? null,
+                'duration'  => $m['duration'] ?? null,
+                'thumb'     => $batch[0]['thumb'] ?? null,
+            ]) ?? $tg->call('sendAudio', $p, 300);
+            $ids  = Telegram::richFileIds($r);
+            $msgs = !empty($r['ok']) ? ($ids ? [['audio' => ['file_id' => $ids[0]]]] : [$r['result']]) : [];
         } else {
-            $params['media'] = $media;
-            $r    = $tg->call('sendMediaGroup', $params, 300);
-            $msgs = !empty($r['ok']) ? array_values((array) $r['result']) : [];
+            $tracks = [];
+            foreach ($batch as $b) {
+                $tracks[] = ['file' => $b['file'], 'id' => $b['id'] ?? null, 'name' => $b['name'] ?? 'track', 'title' => $b['title'] ?? null, 'performer' => $b['performer'] ?? '', 'duration' => $b['duration'] ?? null, 'thumb' => $b['thumb'] ?? null];
+            }
+            $ids = $tg->sendRichAudios($job['chat'], $tracks, $job['reply_to'] ? (int) $job['reply_to'] : null);
+            if ($ids !== null) {
+                $msgs = [];
+                foreach (array_keys($tracks) as $k) {
+                    $msgs[$k] = count($ids) === count($tracks) ? ['audio' => ['file_id' => $ids[$k]]] : [];
+                }
+                $r = ['ok' => true];
+            } else {
+                $params['media'] = $media;
+                $r    = $tg->call('sendMediaGroup', $params, 300);
+                $msgs = !empty($r['ok']) ? array_values((array) $r['result']) : [];
+            }
         }
         if (!$msgs) {
             logWarn('dl', 'set send failed: ' . (string) ($r['description'] ?? ''));
@@ -2073,7 +2092,7 @@ final class Downloader
             if ($size > self::BOT_API_BYTES) {
                 $sent = self::uploadMtproto($job, 'hd', $f, $kind === 'video' ? self::videoMeta($f) : [], $dir);
             } else {
-                $r    = $tg->call('sendDocument', [
+                $r    = $tg->sendRichFile($chat, 'document', $f, !$ok && $i === 0 && !$items ? $cap : '', $reply['message_id'] ?? null, null, ['name' => basename($f)]) ?? $tg->call('sendDocument', [
                     'chat_id'          => $chat,
                     'document'         => new CURLFile($f, 'application/octet-stream', basename($f)),
                     'caption'          => !$ok && $i === 0 && !$items ? $cap : null,

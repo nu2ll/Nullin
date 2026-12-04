@@ -531,7 +531,7 @@ final class AnswerButtons
         if ($file === null) {
             return false;
         }
-        $r = $tg->call('sendVoice', [
+        $r = $tg->sendRichFile($chatId, 'voice_note', $file, '', $mid) ?? $tg->call('sendVoice', [
             'chat_id'          => $chatId,
             'voice'            => new CURLFile($file, 'audio/ogg', 'voice.ogg'),
             'reply_parameters' => ['message_id' => $mid, 'allow_sending_without_reply' => true],

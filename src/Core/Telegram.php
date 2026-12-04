@@ -166,42 +166,12 @@ final class Telegram
         ]);
     }
 
-    public function reply(array $msg, string $text, array $extra = []): ?array
-    {
-        return $this->send($msg['chat']['id'], $text, $extra + [
-            'reply_parameters' => ['message_id' => $msg['message_id'], 'allow_sending_without_reply' => true],
-        ]);
-    }
-
     public function replyRich(array $msg, string $markdown): ?array
     {
         return $this->call('sendRichMessage', [
             'chat_id'          => $msg['chat']['id'],
             'rich_message'     => ['markdown' => $markdown],
             'reply_parameters' => ['message_id' => $msg['message_id'], 'allow_sending_without_reply' => true],
-        ]);
-    }
-
-    public function editInline(string $inlineId, string $text, ?array $markup = null, bool $html = true, ?array $preview = null): ?array
-    {
-        return $this->call('editMessageText', [
-            'inline_message_id'    => $inlineId,
-            'text'                 => $text,
-            'parse_mode'           => $html ? 'HTML' : null,
-            'reply_markup'         => $markup,
-            'link_preview_options' => $preview ?? ['is_disabled' => true],
-        ]);
-    }
-
-    public function editMessage(int|string $chatId, int $messageId, string $text, ?array $markup = null, array $extra = []): ?array
-    {
-        return $this->call('editMessageText', $extra + [
-            'chat_id'              => $chatId,
-            'message_id'           => $messageId,
-            'text'                 => $text,
-            'parse_mode'           => 'HTML',
-            'reply_markup'         => $markup,
-            'link_preview_options' => ['is_disabled' => true],
         ]);
     }
 
@@ -306,7 +276,7 @@ final class Telegram
         return $id;
     }
 
-    public function sendPhotoBytes(int|string $chatId, string $bytes, string $caption = '', ?int $replyTo = null, bool $ai = false): bool
+    private function sendPhotoBytesClassic(int|string $chatId, string $bytes, string $caption = '', ?int $replyTo = null, bool $ai = false): bool
     {
         $info = @getimagesizefromstring($bytes);
         $mime = $info['mime'] ?? 'image/jpeg';
@@ -332,7 +302,7 @@ final class Telegram
         return !empty($r['ok']);
     }
 
-    public function sendPhotoCard(int|string $chatId, string $bytes, string $caption, ?int $replyTo = null, ?array $markup = null): ?int
+    private function sendPhotoCardClassic(int|string $chatId, string $bytes, string $caption, ?int $replyTo = null, ?array $markup = null): ?int
     {
         $info = @getimagesizefromstring($bytes);
         $mime = $info['mime'] ?? 'image/jpeg';
@@ -354,6 +324,170 @@ final class Telegram
             @unlink($tmp);
         }
         return !empty($r['ok']) ? (int) ($r['result']['message_id'] ?? 0) : null;
+    }
+
+    /** عکس آپلودی به‌صورت ریچ‌مسیج (عکس + کپشن + دکمه تو یه حباب)؛ null یعنی نشد. */
+    private function richPhotoUpload(int|string $chatId, string $bytes, string $html, ?int $replyTo, ?array $kb): ?array
+    {
+        $info = @getimagesizefromstring($bytes);
+        $mime = $info['mime'] ?? 'image/jpeg';
+        $ext  = $mime === 'image/png' ? 'png' : ($mime === 'image/webp' ? 'webp' : 'jpg');
+        $tmp  = tempnam(sys_get_temp_dir(), 'nl_img_');
+        if ($tmp === false || file_put_contents($tmp, $bytes) === false) {
+            return null;
+        }
+        try {
+            $r = $this->call('sendRichMessage', [
+                'chat_id'          => $chatId,
+                'rich_message'     => [
+                    'html'   => '<img src="tg://photo?id=pic"/>' . ($html !== '' ? '<p>' . str_replace("\n", '<br>', $html) . '</p>' : '') . Rich::buttonsHtml($kb),
+                    'media'  => [['id' => 'pic', 'media' => ['type' => 'photo', 'media' => 'attach://picfile']]],
+                ] + (Lang::is('fa') ? ['is_rtl' => true] : []),
+                'picfile'          => new CURLFile($tmp, $mime, "nullini.{$ext}"),
+                'reply_parameters' => $replyTo ? ['message_id' => $replyTo, 'allow_sending_without_reply' => true] : null,
+            ], 90);
+        } finally {
+            @unlink($tmp);
+        }
+        if (empty($r['ok']) || empty($r['result']['message_id'])) {
+            logWarn('rich', 'photo upload: ' . mb_substr((string) ($r['description'] ?? 'no response'), 0, 200));
+            return null;
+        }
+        Rich::mark((int) ($r['result']['chat']['id'] ?? $chatId), (int) $r['result']['message_id']);
+        return $r;
+    }
+
+    public function sendPhotoBytes(int|string $chatId, string $bytes, string $caption = '', ?int $replyTo = null, bool $ai = false): bool
+    {
+        $r = $this->richPhotoUpload($chatId, $bytes, $caption, $replyTo, null);
+        if ($r === null) {
+            return $this->sendPhotoBytesClassic($chatId, $bytes, $caption, $replyTo, $ai);
+        }
+        if ($ai) {
+            AI::markMsg($chatId, $r['result']['message_id'] ?? 0);
+        }
+        return true;
+    }
+
+    public function sendPhotoCard(int|string $chatId, string $bytes, string $caption, ?int $replyTo = null, ?array $markup = null): ?int
+    {
+        if ($markup === null || Rich::usable($markup)) {
+            $r = $this->richPhotoUpload($chatId, $bytes, $caption, $replyTo, $markup);
+            if ($r !== null) {
+                return (int) $r['result']['message_id'];
+            }
+        }
+        return $this->sendPhotoCardClassic($chatId, $bytes, $caption, $replyTo, $markup);
+    }
+
+    /**
+     * فایل (audio / voice_note / document) به‌صورت ریچ‌مسیج. $file مسیر فایل روی دیسک یا file_id.
+     * $meta برای audio: title, performer, duration, thumb (مسیر فایل). null یعنی نشد (کال‌کننده بره سراغ مسیر قدیمی).
+     */
+    public function sendRichFile(int|string $chatId, string $type, string $file, string $html = '', ?int $replyTo = null, ?array $kb = null, array $meta = []): ?array
+    {
+        if (!in_array($type, ['audio', 'voice_note', 'document'], true)) {
+            return null;
+        }
+        $upload = is_file($file);
+        $m      = ['type' => $type, 'media' => $upload ? 'attach://mfile' : $file];
+        $params = ['chat_id' => $chatId, 'reply_parameters' => $replyTo ? ['message_id' => $replyTo, 'allow_sending_without_reply' => true] : null];
+        if ($upload) {
+            $name = basename($file);
+            if ($type === 'document' && !empty($meta['name'])) {
+                $name = (string) $meta['name'];
+            }
+            $mime = $type === 'audio' ? 'audio/mpeg' : ($type === 'voice_note' ? 'audio/ogg' : 'application/octet-stream');
+            $params['mfile'] = new CURLFile($file, $mime, $name);
+        }
+        if ($type === 'audio') {
+            foreach (['title', 'performer', 'duration'] as $k) {
+                if (!empty($meta[$k])) {
+                    $m[$k] = $meta[$k];
+                }
+            }
+            if ($upload && !empty($meta['thumb']) && is_file((string) $meta['thumb'])) {
+                $m['thumbnail']  = 'attach://tfile';
+                $params['tfile'] = new CURLFile((string) $meta['thumb'], 'image/jpeg', 'cover.jpg');
+            }
+        }
+        $tag  = $type === 'document'
+            ? '<tg-document src="tg://document?id=m"></tg-document>'
+            : '<audio src="tg://audio?id=m"></audio>';
+        $body = $html !== '' ? '<figure>' . $tag . '<figcaption>' . $html . '</figcaption></figure>' : $tag;
+        $params['rich_message'] = [
+            'html'  => $body . Rich::buttonsHtml($kb),
+            'media' => [['id' => 'm', 'media' => $m]],
+        ] + (Lang::is('fa') ? ['is_rtl' => true] : []);
+        $r = $this->call('sendRichMessage', $params, 300);
+        if (empty($r['ok']) || empty($r['result']['message_id'])) {
+            logWarn('rich', "{$type} upload: " . mb_substr((string) ($r['description'] ?? 'no response'), 0, 200));
+            return null;
+        }
+        Rich::mark((int) ($r['result']['chat']['id'] ?? $chatId), (int) $r['result']['message_id']);
+        return $r;
+    }
+
+    /** file_idهای صوت/سند داخل پیام ریچِ برگشتی، به ترتیب بلوک‌ها. */
+    public static function richFileIds(?array $r): array
+    {
+        $out  = [];
+        $walk = static function ($blocks) use (&$walk, &$out): void {
+            foreach ((array) $blocks as $b) {
+                if (!is_array($b)) {
+                    continue;
+                }
+                foreach (['audio', 'voice', 'document'] as $k) {
+                    if (isset($b[$k]['file_id'])) {
+                        $out[] = (string) $b[$k]['file_id'];
+                    }
+                }
+                if (isset($b['blocks'])) {
+                    $walk($b['blocks']);
+                }
+            }
+        };
+        $walk($r['result']['rich_message']['blocks'] ?? []);
+        return $out;
+    }
+
+    /**
+     * آلبوم آهنگ تو یه ریچ‌مسیج. هر آیتم: file (مسیر) یا id (file_id) + title/performer/duration/thumb.
+     * خروجی: لیست file_id به ترتیب آیتم‌ها (ممکنه کوتاه‌تر باشه اگه تلگرام file_id نداد)؛ null یعنی ارسال نشد.
+     */
+    public function sendRichAudios(int|string $chatId, array $tracks, ?int $replyTo = null): ?array
+    {
+        if (count($tracks) < 1 || count($tracks) > 50) {
+            return null;
+        }
+        $params = ['chat_id' => $chatId, 'reply_parameters' => $replyTo ? ['message_id' => $replyTo, 'allow_sending_without_reply' => true] : null];
+        $html   = '';
+        $media  = [];
+        foreach (array_values($tracks) as $k => $t) {
+            $m = ['type' => 'audio', 'media' => $t['file'] !== null ? "attach://m{$k}" : (string) $t['id']];
+            if ($t['file'] !== null) {
+                $params["m{$k}"] = new CURLFile((string) $t['file'], 'audio/mpeg', preg_replace('/[^\w\- ]+/u', '', (string) ($t['name'] ?? 'track')) . '.mp3');
+                foreach (['title', 'performer', 'duration'] as $f) {
+                    if (!empty($t[$f])) {
+                        $m[$f] = $t[$f];
+                    }
+                }
+                if (!empty($t['thumb']) && is_file((string) $t['thumb'])) {
+                    $m['thumbnail']   = "attach://c{$k}";
+                    $params["c{$k}"] = new CURLFile((string) $t['thumb'], 'image/jpeg', 'cover.jpg');
+                }
+            }
+            $html   .= "<audio src=\"tg://audio?id=a{$k}\"></audio>";
+            $media[] = ['id' => "a{$k}", 'media' => $m];
+        }
+        $params['rich_message'] = ['html' => $html, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : []);
+        $r = $this->call('sendRichMessage', $params, 300);
+        if (empty($r['ok']) || empty($r['result']['message_id'])) {
+            logWarn('rich', 'audio album: ' . mb_substr((string) ($r['description'] ?? 'no response'), 0, 200));
+            return null;
+        }
+        Rich::mark((int) ($r['result']['chat']['id'] ?? $chatId), (int) $r['result']['message_id']);
+        return self::richFileIds($r);
     }
 
     // Rich Message (Bot API 10.3): عکس + نقل‌قول تو در تو + دکمه‌های داخل پیام، همه تو یه حباب
