@@ -78,7 +78,7 @@ final class Ban
         if (is_array($hits) && count($hits) >= self::SPAM_LIMIT) {
             Store::set('tban', (string) $uid, ['until' => $now + self::SPAM_BAN]);
             Store::delete('spam', (string) $uid);
-            $text = Lang::is('en') ? self::SPAM_TEXT_EN : self::SPAM_TEXT;
+            $text = errc(Lang::is('en') ? self::SPAM_TEXT_EN : self::SPAM_TEXT);
             try {
                 if (is_array($guest)) {
                     GuestHandler::spamNotice($guest, $text);

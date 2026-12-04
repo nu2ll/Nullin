@@ -172,11 +172,11 @@ final class Gif
     public static function notice(string $kind, string $q = ''): string
     {
         $q = h(mb_substr($q, 0, 60));
-        return match ($kind) {
+        return errc(match ($kind) {
             'none'  => L("🎞 تو GIPHY چیزی درباره‌ی «" . $q . "» پیدا نکردم؛\nیه جور دیگه بنویس.", "🎞 I found nothing on GIPHY for “" . $q . "”;\ntry wording it differently."),
             'send'  => L("😕 گیف پیدا شد ولی ارسالش به مشکل خورد؛\nدوباره امتحان کن.", "😕 The GIF was found but sending it failed;\ntry again."),
             default => L("😕 الان نتونستم به GIPHY وصل بشم؛\nیه‌کم دیگه امتحان کن.", "😕 I couldn’t reach GIPHY right now;\ntry again in a bit."),
-        };
+        });
     }
 
     private static function track(string $q, int $uid, int $i, array $target = []): string

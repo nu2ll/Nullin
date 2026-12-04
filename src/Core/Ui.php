@@ -136,13 +136,15 @@ final class Ui
 
     public static function groupText(): string
     {
-        return L("سلام به همگی 👋 من <b>نالین</b>‌ام!\n\n", "Hi everyone 👋 I'm <b>Nullin</b>!\n\n")
-            . L("🧠 هر وقت سؤالی داشتین\n", "🧠 Whenever you have a question\n")
+        return card(
+            L('سلام به همگی 👋 من نالین‌ام!', 'Hi everyone 👋 I\'m Nullin!'),
+            L("🧠 هر وقت سؤالی داشتین\n", "🧠 Whenever you have a question\n")
             . L("پیامتون رو با «نالین» شروع کنین.\n\n", "start your message with \"Nullin\".\n\n")
             . L("🎮 بازی و ابزارها هم\n", "🎮 Games and tools are\n")
             . L("با نوشتن <code>@", "available by typing <code>@") . App::botUsername() . L("</code> در دسترسه.\n\n", "</code>.\n\n")
             . L("<i>💡 اگه جواب ندادم، منو ادمین گروه کنین\n", "<i>💡 If I don't answer, make me a group admin\n")
-            . L("تا پیام‌هاتون به دستم برسه.</i>", "so I can receive your messages.</i>");
+            . L("تا پیام‌هاتون به دستم برسه.</i>", "so I can receive your messages.</i>")
+        );
     }
 
     public static function hello(): string

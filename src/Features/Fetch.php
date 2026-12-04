@@ -27,7 +27,7 @@ final class Fetch
             $q    = mbTrim($arg);
         }
         if ($q === '') {
-            Rich::notice($msg, L('🤔 چی رو دنبالش بگردم؟ اسمش رو بگو 🙂', '🤔 What should I look for? Tell me its name 🙂'));
+            Rich::notice($msg, errc(L('🤔 چی رو دنبالش بگردم؟ اسمش رو بگو 🙂', '🤔 What should I look for? Tell me its name 🙂')));
             return true;
         }
         if (preg_match('#^https?://\S+$#i', $q)) {
@@ -87,7 +87,7 @@ final class Fetch
         }
         $q = mbTrim((string) ($parts[0] ?? ''));
         if ($q === '') {
-            Rich::editInline($imid, L('🤔 چی رو دنبالش بگردم؟ اسمش رو بگو 🙂', '🤔 What should I look for? Tell me its name 🙂'));
+            Rich::editInline($imid, errc(L('🤔 چی رو دنبالش بگردم؟ اسمش رو بگو 🙂', '🤔 What should I look for? Tell me its name 🙂')));
             return true;
         }
         if (!Downloader::quotaLeft($uid)) {
@@ -171,7 +171,7 @@ final class Fetch
 
     private static function nothing(): string
     {
-        return L('🤷 چیزی پیدا نکردم 😕', '🤷 I found nothing 😕') . "\n" . L('یه‌جور دیگه اسمش رو بگو.', 'try describing it differently.');
+        return errc(L('🤷 چیزی پیدا نکردم 😕', '🤷 I found nothing 😕') . "\n" . L('یه‌جور دیگه اسمش رو بگو.', 'try describing it differently.'));
     }
 
     private static function listText(string $q, string $kind, int $off = 0, int $count = 0): string
@@ -309,7 +309,7 @@ final class Fetch
         $imid = (string) ($job['imid'] ?? '');
         $mid  = (int) ($cq['message']['message_id'] ?? 0);
         if ($m[2] === 'x') {
-            $imid !== '' ? Rich::editInline($imid, L('✖️ بیخیال شدی.', '✖️ You cancelled.')) : $tg->call('deleteMessage', ['chat_id' => $chat, 'message_id' => $mid], 8);
+            $imid !== '' ? Rich::editInline($imid, errc(L('✖️ بیخیال شدی.', '✖️ You cancelled.'))) : $tg->call('deleteMessage', ['chat_id' => $chat, 'message_id' => $mid], 8);
             Store::delete('fetch', $m[1]);
             $tg->answer($cq, L('باشه 👌', 'OK 👌'));
             return;

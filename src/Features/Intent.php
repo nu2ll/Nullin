@@ -106,7 +106,7 @@ final class Intent
                 : Rich::sendVideo($chat, $o['text'], (string) $o['anim'], (int) $msg['message_id'], $kb);
             return !empty($r['ok']);
         }
-        if (!empty($o['retry']) && ($o['retry']['k'] ?? '') === 'tr' && $o['text'] === (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)) {
+        if (!empty($o['retry']) && ($o['retry']['k'] ?? '') === 'tr' && $o['text'] === errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT))) {
             AnswerButtons::sendFail($msg, (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), array_diff_key($o['retry'], ['a' => 1, 'f' => 1]) + ['o' => (int) $msg['message_id']]);
             return true;
         }
@@ -142,7 +142,7 @@ final class Intent
                 if ($out) {
                     return ['text' => titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out))];
                 }
-                return ['text' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'kb' => AnswerButtons::retryKeyboard(), 'retry' => [
+                return ['text' => errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)), 'kb' => AnswerButtons::retryKeyboard(), 'retry' => [
                     'k' => 'tr', 'u' => (int) ($msg['from']['id'] ?? 0), 'q' => $source, 't' => $target,
                     'a' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'h' => L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n"), 'f' => 1,
                 ]];

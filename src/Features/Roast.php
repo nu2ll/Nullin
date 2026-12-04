@@ -210,7 +210,7 @@ final class Roast
                 ['tier' => 'lite', 'temperature' => 1.0, 'thinking' => null, 'section' => 'roast'] + $stream);
         }
         if ($out === null) {
-            return (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT);
+            return errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT));
         }
         Users::hit('roast');
         $body = AI::fit(AI::clean($out), self::head($t));
@@ -240,6 +240,6 @@ final class Roast
         Store::delete('roast', $token);
         $t = $p['tok'] === '' ? self::user((array) $p['from']) + ['quote' => ''] : self::lookup((string) $p['tok']);
         $live = $t !== null && App::cfg('ai_stream', true) ? new LiveReply(['chat' => ['id' => 0, 'type' => 'inline'], 'message_id' => 0], $imid, self::head($t + ['quote' => '']), false) : null;
-        Rich::editInline($imid, $t === null ? L('🤷 این آدم رو پیدا نکردم؛' . "\nآیدی عددی یا یوزرنیمش رو درست بنویس.", '🤷 I couldn’t find this person;' . "\nmake sure you typed the numeric ID or username correctly.") : self::text($t + ['quote' => ''], $live));
+        Rich::editInline($imid, $t === null ? errc(L('🤷 این آدم رو پیدا نکردم؛' . "\nآیدی عددی یا یوزرنیمش رو درست بنویس.", '🤷 I couldn’t find this person;' . "\nmake sure you typed the numeric ID or username correctly.")) : self::text($t + ['quote' => ''], $live));
     }
 }

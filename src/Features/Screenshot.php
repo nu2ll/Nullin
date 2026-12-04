@@ -183,13 +183,18 @@ final class Screenshot
 
     private static function caption(array $p): string
     {
-        return '📸 <a href="' . h($p['url']) . '">' . h($p['host']) . '</a>';
+        return '';
+    }
+
+    private static function button(array $p): array
+    {
+        return ikb([[urlBtn((string) $p['host'], (string) $p['url'], null)]]);
     }
 
     public static function notice(string $kind, string $host = ''): string
     {
         $h = h(mb_substr($host, 0, 60));
-        return match ($kind) {
+        return errc(match ($kind) {
             'url'     => L("📸 آدرس سایت رو درست نفهمیدم؛\nآدرس سایت رو بنویس، مثلاً <code>/screenshot example.com</code>", "📸 I couldn’t make out the website address;\nwrite the site address, for example <code>/screenshot example.com</code>"),
             'host'    => L("😕 سایت «{$h}» باز نشد؛\nشاید پایینه یا صفحه وجود نداره.", "😕 The site “{$h}” didn’t open;\nit may be down or the page may not exist."),
             'site'    => L("😕 «{$h}» جواب نداد؛\nشاید آدرسش اشتباهه یا موقتاً پایینه.", "😕 “{$h}” didn’t respond;\nthe address may be wrong or it may be down for a moment."),
@@ -200,7 +205,7 @@ final class Screenshot
             'send'    => L("😕 عکس گرفته شد ولی ارسالش به مشکل خورد؛\nدوباره امتحان کن.", "😕 The screenshot was taken but sending it failed;\ntry again."),
             'expired' => L("😕 این درخواست قدیمی شده؛\nدوباره ازش بخواه.", "😕 This request has expired;\nask for it again."),
             default   => L("😕 الان نتونستم از این سایت عکس بگیرم؛\nیه‌کم دیگه امتحان کن.", "😕 I couldn’t take a screenshot of this site right now;\ntry again in a bit."),
-        };
+        });
     }
 
     private static function say(array $msg, int $statusId, string $text): void
@@ -229,7 +234,7 @@ final class Screenshot
             self::say($msg, $sid, self::notice(self::$why, $p['host']));
             return true;
         }
-        $res = Rich::send($chat, self::caption($p), null, (int) $msg['message_id'], $fid);
+        $res = Rich::send($chat, self::caption($p), self::button($p), (int) $msg['message_id'], $fid);
         if (!empty($res['ok'])) {
             if ($sid > 0) {
                 $tg->call('deleteMessage', ['chat_id' => $chat, 'message_id' => $sid], 8);
@@ -251,7 +256,7 @@ final class Screenshot
         if ($fid === null) {
             return ['text' => self::notice(self::$why, $p['host'])];
         }
-        return ['photo' => $fid, 'text' => self::caption($p)];
+        return ['photo' => $fid, 'text' => self::caption($p), 'kb' => self::button($p)];
     }
 
     public static function inline(array $p): array
@@ -285,7 +290,7 @@ final class Screenshot
             Rich::editInlineRich($imid, self::notice(self::$why, $p['host']));
             return;
         }
-        $res = Rich::editInlinePhoto($imid, self::caption($p), $fid, null);
+        $res = Rich::editInlinePhoto($imid, self::caption($p), $fid, self::button($p));
         if (empty($res['ok'])) {
             logWarn('screenshot', 'inline photo edit failed: ' . (string) ($res['description'] ?? ''));
             Rich::editInlineRich($imid, self::notice('send'));

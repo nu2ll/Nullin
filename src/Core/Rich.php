@@ -172,7 +172,7 @@ final class Rich
         } elseif (preg_match('#^(<aside>.*?</aside>)(.*)$#su', $html, $m)) {
             $body = $m[1] . '<p>' . str_replace("\n", '<br>', ltrim($m[2], "\n")) . '</p>' . self::buttonsHtml($kb);
         } else {
-            $body = '<p>' . str_replace("\n", '<br>', $html) . '</p>' . self::buttonsHtml($kb);
+            $body = ($html === '' ? '' : '<p>' . str_replace("\n", '<br>', $html) . '</p>') . self::buttonsHtml($kb);
         }
         if ($img !== null && preg_match('#^(?:https://|[A-Za-z0-9_-]{20,}$)#', $img)) {
             return ['html' => '<img src="tg://photo?id=thumb"/>' . $body] + ($rtl ? ['is_rtl' => true] : []) + ['media' => [['id' => 'thumb', 'media' => ['type' => 'photo', 'media' => $img]]]];
@@ -200,7 +200,7 @@ final class Rich
     public static function videoPayload(string $html, string $media, ?array $kb = null): array
     {
         return [
-            'html'   => '<video src="tg://video?id=v"></video>' . ($html !== '' ? '<p>' . str_replace("\n", '<br>', $html) . '</p>' : '') . self::buttonsHtml($kb),
+            'html'   => '<video src="tg://video?id=v"></video>' . ($html === '' ? '' : (str_starts_with($html, self::RAW) ? substr($html, strlen(self::RAW)) : '<p>' . str_replace("\n", '<br>', $html) . '</p>')) . self::buttonsHtml($kb),
             'media'  => [['id' => 'v', 'media' => ['type' => 'video', 'media' => $media]]],
         ];
     }
@@ -278,6 +278,10 @@ final class Rich
 
     public static function markdown(string $text): string
     {
+        $t = trim($text);
+        if ($t === AI::FAIL_TEXT || $t === AI::FAIL_TEXT_EN) {
+            return substr(errc(h($t)), strlen(self::RAW));
+        }
         $parts = preg_split('/(```.*?```)/su', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
         if ($parts === false) {
             return $text;

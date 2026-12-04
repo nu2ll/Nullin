@@ -180,7 +180,7 @@ final class AnswerButtons
 
     private static function failBody(string $plain): string
     {
-        return '<p>' . str_replace("\n", '<br>', h($plain)) . '</p>' . self::retryRows();
+        return substr(errc(h($plain)), strlen(Rich::RAW)) . self::retryRows();
     }
 
     public static function sendFail(array $msg, string $plain, array $rec): void
@@ -454,7 +454,7 @@ final class AnswerButtons
                 Store::delete(self::NS, $key);
                 Rich::editInline($imid, titled((string) ($rec['h'] ?? '') . h($out)));
             } else {
-                Rich::editInline($imid, titled((string) ($rec['x'] ?? '') . AI::toHtml((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT))), self::retryKeyboard());
+                Rich::editInline($imid, errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)), self::retryKeyboard());
             }
             self::unlock($key, $act);
             return;
@@ -511,7 +511,7 @@ final class AnswerButtons
             $live?->stop();
             if ($retry) {
                 if (!$done) {
-                    Rich::editInline($imid, $head . AI::toHtml((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)), self::retryKeyboard());
+                    Rich::editInline($imid, errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)), self::retryKeyboard());
                 }
             } else {
                 $tg->answer($cq, $done ? null : (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT));

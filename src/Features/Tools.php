@@ -88,7 +88,7 @@ final class Tools
 
     public static function hafezCaption(): string
     {
-        return L('🔮 <b>فال حافظ شما</b>', '🔮 <b>Your Hafez fortune</b>') . L("\n<i>نیت کن، بعد بخون...</i>", "\n<i>Make a wish, then read...</i>");
+        return asCard(L('🔮 <b>فال حافظ شما</b>', '🔮 <b>Your Hafez fortune</b>') . L("\n<i>نیت کن، بعد بخون...</i>", "\n<i>Make a wish, then read...</i>"));
     }
 
     public static function hafezKeyboard(): array

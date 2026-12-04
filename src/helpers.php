@@ -173,6 +173,44 @@ function card(string $title, string $body): string
     return Rich::RAW . cardBlock($title, $body);
 }
 
+/** پیام خطا/اعلان: هر خط وسط‌چین، بدون عنوان و کادر؛ همه‌ی خطاها با همین شکل. */
+function errc(string $text): string
+{
+    if (str_starts_with($text, Rich::RAW)) {
+        return $text;
+    }
+    $out = '';
+    foreach (preg_split('/\n+/', trim($text, "\n")) ?: [] as $line) {
+        if (trim($line) !== '') {
+            $out .= '<aside>' . $line . '</aside>';
+        }
+    }
+    return $out === '' ? $text : Rich::RAW . $out;
+}
+
+/** متن ساده‌ی یه پیام errc برای جاهایی که HTML ریچ نمی‌گیرن (alert و…). */
+function errPlain(string $text): string
+{
+    return trim(strip_tags(str_replace(['</aside><aside>', Rich::RAW], ["\n", ''], $text)));
+}
+
+/** عنوان وسط‌چین + متن توی کادر؛ خط اول بولد (یا خط اول) عنوانه؛ پیام تک‌خطی دست‌نخورده می‌مونه */
+function asCard(string $text): string
+{
+    if (str_starts_with($text, Rich::RAW)) {
+        return $text;
+    }
+    $text = trim($text, "\n");
+    if (preg_match('/^([^<\n]*)<b>([^\n]*?)<\/b>[^\S\n]*(?:\n+(.*))?$/su', $text, $m)) {
+        return Rich::RAW . cardBlock($m[1] . $m[2], preg_replace('/\n{2,}/', "\n", (string) ($m[3] ?? '')) ?? '');
+    }
+    $parts = preg_split('/\n+/', $text, 2) ?: [$text];
+    if (count($parts) === 2 && trim($parts[1]) !== '') {
+        return Rich::RAW . cardBlock($parts[0], preg_replace('/\n{2,}/', "\n", $parts[1]) ?? $parts[1]);
+    }
+    return $text;
+}
+
 function titled(string $text, bool $multi = false): string
 {
     if (str_starts_with($text, Rich::RAW)) {

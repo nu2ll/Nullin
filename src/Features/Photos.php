@@ -307,7 +307,7 @@ final class Photos
             logWarn('dl', 'photo upload to storage chat failed');
             return false;
         }
-        $r = Rich::send($chat, $cap, null, $replyTo, $fid, [], false);
+        $r = Rich::send($chat, asCard($cap), null, $replyTo, $fid, [], false);
         return !empty($r['ok']);
     }
 

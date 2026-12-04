@@ -92,7 +92,7 @@ final class GuestHandler
         }
 
         if (AI::busy((int) ($from['id'] ?? 0))) {
-            self::send($qid, (Lang::is('en') ? AI::BUSY_TEXT_EN : AI::BUSY_TEXT), null, true);
+            self::send($qid, errc((Lang::is('en') ? AI::BUSY_TEXT_EN : AI::BUSY_TEXT)), null, true);
             return;
         }
         if (AI::limited((int) ($from['id'] ?? 0))) {
@@ -186,7 +186,7 @@ final class GuestHandler
 
         $answer = $res['answer'] ?? (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT);
         [$shown, $links] = AnswerButtons::splitSources($answer);
-        $html   = AI::toHtml(AI::fit(AnswerButtons::withLabel($shown, $links)));
+        $html   = $res['answer'] === null ? errc($answer) : AI::toHtml(AI::fit(AnswerButtons::withLabel($shown, $links)));
         $kb     = null;
         if ($res['answer'] !== null && $imid !== null && !$parts && !AI::$searched && trim($body) !== '' && ($kb = AnswerButtons::searchOnly()) !== null) {
             AnswerButtons::attachInline($imid, ['u' => (int) ($from['id'] ?? 0), 'q' => $body, 'a' => $answer, 'h' => '']);

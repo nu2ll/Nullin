@@ -458,7 +458,7 @@ final class Assistant
         $autoPost = !empty($msg['is_automatic_forward']);
 
         if (!$service && AI::busy($userId)) {
-            Rich::notice($msg, (Lang::is('en') ? AI::BUSY_TEXT_EN : AI::BUSY_TEXT));
+            Rich::notice($msg, errc((Lang::is('en') ? AI::BUSY_TEXT_EN : AI::BUSY_TEXT)));
             return;
         }
         if (!$service && AI::limited($userId)) {
@@ -516,7 +516,7 @@ final class Assistant
             $info  = self::fileInfo($msg);
             $data  = self::dataInfo($msg);
             if (!$media && $info === null && $data === null) {
-                Rich::notice($msg, L("😕 نتونستم فایلت رو دانلود کنم؛\nدوباره بفرست.", "😕 I couldn’t download your file;\nplease send it again."));
+                Rich::notice($msg, errc(L("😕 نتونستم فایلت رو دانلود کنم؛\nدوباره بفرست.", "😕 I couldn’t download your file;\nplease send it again.")));
                 return;
             }
             if ($media) {
@@ -602,7 +602,7 @@ final class Assistant
             return;
         }
         $answer = $res['answer'] ?? (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT);
-        $shown  = $wasStopped ? $answer . L("\n\n⏹ متوقف شد", "\n\n⏹ Stopped") : $answer;
+        $shown  = $wasStopped && $res['answer'] !== null ? $answer . L("\n\n⏹ متوقف شد", "\n\n⏹ Stopped") : $answer;
 
         if ($res['answer'] !== null && $voiceIn) {
             self::voiceReply($msg, $res['answer'], $live);

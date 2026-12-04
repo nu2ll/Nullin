@@ -170,10 +170,10 @@ final class AI
     public static function limitText(): string
     {
         $limit = max(1, (int) App::cfg('ai_daily_limit', self::DAILY_LIMIT));
-        return L(
+        return errc(L(
             "فردا دوباره بیا 🙂\n✋ سهمیه‌ی امروزت از نالین (" . fa($limit) . " درخواست) تموم شد.",
             "Come back tomorrow 🙂\n✋ You’ve used up today’s Nullin quota (" . $limit . " requests)."
-        );
+        ));
     }
 
     public static function keys(): array

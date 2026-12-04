@@ -57,12 +57,12 @@ final class Quote
 
     public static function notice(string $kind): string
     {
-        return match ($kind) {
+        return errc(match ($kind) {
             'none'  => L("💬 روی پیامی که می‌خوای استیکرش کنم\nریپلای کن؛ بعد بنویس <code>/q</code> و بفرست.", "💬 Reply to the message you want as a sticker;\nthen type <code>/q</code> and send it."),
             'empty' => L("😕 این پیام چیزی نداره؛ نمی‌تونم ازش استیکر بسازم.", "😕 This message has nothing in it; I can’t make a sticker from it."),
             'send'  => L("😕 استیکر ساخته شد ولی ارسالش به مشکل خورد.\n\nدوباره امتحان کن", "😕 The sticker was made but sending it failed.\n\nTry again"),
             default => L("😕 الان نتونستم استیکر بسازم.\n\nیه‌کم دیگه امتحان کن", "😕 I couldn’t make the sticker right now.\n\nTry again in a bit"),
-        };
+        });
     }
 
     private static function who(array $u): array

@@ -14,7 +14,7 @@ final class Downloader
 
     public static function genericError(): string
     {
-        return L("❌ نتونستم دانلودش کنم 😕\nاین لینک پشتیبانی نمی‌شه یا مشکلی داره.", "❌ Couldn’t download it 😕\nThis link isn’t supported or has a problem.");
+        return errc(L("❌ نتونستم دانلودش کنم 😕\nاین لینک پشتیبانی نمی‌شه یا مشکلی داره.", "❌ Couldn’t download it 😕\nThis link isn’t supported or has a problem."));
     }
 
     private const SITES = [
@@ -112,7 +112,7 @@ final class Downloader
 
     public static function quotaText(): string
     {
-        return L('فردا دوباره بیا 🙂', 'Come back tomorrow 🙂') . "\n" . L('✋ امروز سهمیه‌ی دانلودت (', '✋ You’ve used up today’s download quota (') . fa(self::DAILY) . L(' تا) تموم شده؛', ' downloads).');
+        return errc(L('فردا دوباره بیا 🙂', 'Come back tomorrow 🙂') . "\n" . L('✋ امروز سهمیه‌ی دانلودت (', '✋ You’ve used up today’s download quota (') . fa(self::DAILY) . L(' تا) تموم شده؛', ' downloads).'));
     }
 
     public static function quotaLeft(int $uid): bool
@@ -331,7 +331,7 @@ final class Downloader
     {
         if (!empty($msg['chat']['id']) && !empty($msg['message_id'])) {
             App::tg()->react($msg['chat']['id'], (int) $msg['message_id'], '👎');
-            Rich::notice($msg, self::asCard(self::genericError()));
+            Rich::notice($msg, self::genericError());
         }
     }
 
@@ -377,7 +377,7 @@ final class Downloader
         $uid = (int) $msg['from']['id'];
         if ($link['site'] === 'github') {
             if (!self::quotaLeft($uid)) {
-                Rich::notice($msg, self::asCard(self::quotaText()));
+                Rich::notice($msg, self::quotaText());
                 return;
             }
             $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
@@ -389,7 +389,7 @@ final class Downloader
             return;
         }
         if (($stop = self::gate($uid, $link)) !== null) {
-            Rich::notice($msg, self::asCard($stop));
+            Rich::notice($msg, $stop);
             return;
         }
         $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
@@ -432,10 +432,10 @@ final class Downloader
     private static function gate(int $uid, array $link): ?string
     {
         if (self::bin() === null) {
-            return L('⚠️ دانلودر هنوز رو سرور نصب نشده؛', '⚠️ The downloader isn’t installed on the server yet;') . "\n" . L('یه‌کم دیگه دوباره امتحان کن.', 'please try again in a bit.');
+            return errc(L('⚠️ دانلودر هنوز رو سرور نصب نشده؛', '⚠️ The downloader isn’t installed on the server yet;') . "\n" . L('یه‌کم دیگه دوباره امتحان کن.', 'please try again in a bit.'));
         }
         if (!App::isAdmin($uid) && self::usedToday($uid) >= self::DAILY) {
-            return L('فردا دوباره بیا 🙂', 'Come back tomorrow 🙂') . "\n" . L('✋ امروز سهمیه‌ی دانلودت (', '✋ You’ve used up today’s download quota (') . fa(self::DAILY) . L(' تا) تموم شده؛', ' downloads).');
+            return errc(L('فردا دوباره بیا 🙂', 'Come back tomorrow 🙂') . "\n" . L('✋ امروز سهمیه‌ی دانلودت (', '✋ You’ve used up today’s download quota (') . fa(self::DAILY) . L(' تا) تموم شده؛', ' downloads).'));
         }
         return null;
     }
@@ -457,27 +457,15 @@ final class Downloader
         return preg_match('/^-?\d+$/', $fixed) ? (int) $fixed : $fixed;
     }
 
-    /** عنوان وسط‌چین + متن توی کادر؛ اگه خط اول بولد بود همون عنوانه، وگرنه خط اول؛ پیام تک‌خطی دست‌نخورده می‌مونه */
-    private static function asCard(string $text): string
+    private static function showErr(array $t, string $text, ?array $kb = null, ?array $preview = null): void
     {
-        if (str_starts_with($text, Rich::RAW)) {
-            return $text;
-        }
-        $text = trim($text, "\n");
-        if (preg_match('/^([^<\n]*)<b>([^\n]*?)<\/b>[^\S\n]*(?:\n+(.*))?$/su', $text, $m)) {
-            return Rich::RAW . cardBlock($m[1] . $m[2], $m[3] ?? '');
-        }
-        $parts = preg_split('/\n+/', $text, 2) ?: [$text];
-        if (count($parts) === 2 && trim($parts[1]) !== '') {
-            return Rich::RAW . cardBlock($parts[0], $parts[1]);
-        }
-        return $text;
+        self::show($t, errc($text), $kb, $preview);
     }
 
     private static function show(array $t, string $text, ?array $kb = null, ?array $preview = null): void
     {
         $tg   = App::tg();
-        $text = self::asCard($text);
+        $text = asCard($text);
         if (!empty($t['imid'])) {
             $img = ($preview['url'] ?? '') !== '' ? self::thumbId($t, (string) $preview['url']) : null;
             Rich::editInline($t['imid'], $text, $kb, $img, true, null, false);
@@ -513,12 +501,12 @@ final class Downloader
         if ($link['site'] === 'spotify') {
             $sp = Spotify::track($link['url']);
             if (isset($sp['error'])) {
-                self::show($t, $sp['error']);
+                self::showErr($t, $sp['error']);
                 return;
             }
             $hit = $sp['yt'] ?? self::ytMatch(Spotify::query($sp), (int) $sp['duration']);
             if ($hit === null) {
-                self::show($t, L("🤷 این آهنگ رو جایی برای دانلود پیدا نکردم 😕", "🤷 I couldn’t find this song anywhere to download 😕"));
+                self::showErr($t, L("🤷 این آهنگ رو جایی برای دانلود پیدا نکردم 😕", "🤷 I couldn’t find this song anywhere to download 😕"));
                 return;
             }
             Spotify::remember($sp, $hit);
@@ -553,7 +541,7 @@ final class Downloader
         }
         if (isset($p['error'])) {
             if (!empty($p['fatal']) || !$photos()) {
-                self::show($t, $p['error']);
+                self::showErr($t, $p['error']);
             }
             return;
         }
@@ -585,7 +573,7 @@ final class Downloader
             return;
         }
         if ($api !== null && !$vid) {
-            self::show($t, self::genericError());
+            self::showErr($t, self::genericError());
             return;
         }
         if ($expect > 1) {
@@ -604,7 +592,7 @@ final class Downloader
         }
 
         if (!empty($info['is_live']) || in_array($info['live_status'] ?? '', ['is_live', 'is_upcoming'], true)) {
-            self::show($t, L('📡 این یه پخش زنده‌ست؛', '📡 This is a live stream;') . "\n" . L('وقتی تموم شد دوباره لینکش رو بفرست.', 'send the link again when it’s over.'));
+            self::showErr($t, L('📡 این یه پخش زنده‌ست؛', '📡 This is a live stream;') . "\n" . L('وقتی تموم شد دوباره لینکش رو بفرست.', 'send the link again when it’s over.'));
             return;
         }
 
@@ -616,7 +604,7 @@ final class Downloader
             $pf = $want === 'mp3' ? 'mp3' : (self::options($link['site'], $info, true, self::limit($t))[0][0] ?? 'hd');
             $pr = self::begin($token, $pf, $uid);
             if (isset($pr['error']) && $pr['error'] !== '') {
-                self::show($t, $pr['error']);
+                self::showErr($t, $pr['error']);
             }
             return;
         }
@@ -629,12 +617,12 @@ final class Downloader
     private static function prepareSet(array $t, array $link, int $uid, int $replyTo, array $ref): void
     {
         if (!empty($t['imid'])) {
-            self::show($t, L('🎶 پلی‌لیست و آلبوم اینجا پشتیبانی نمی‌شه؛ فقط تک‌آهنگ 🙂', '🎶 Playlists and albums aren’t supported here; single tracks only 🙂'));
+            self::showErr($t, L('🎶 پلی‌لیست و آلبوم اینجا پشتیبانی نمی‌شه؛ فقط تک‌آهنگ 🙂', '🎶 Playlists and albums aren’t supported here; single tracks only 🙂'));
             return;
         }
         $c = Spotify::collection($ref[0], $ref[1]);
         if (isset($c['error'])) {
-            self::show($t, $c['error']);
+            self::showErr($t, $c['error']);
             return;
         }
         $total = count($c['tracks']);
@@ -643,7 +631,7 @@ final class Downloader
             $n = min($n, max(0, self::DAILY - self::usedToday($uid)) * 10);
         }
         if ($n < 1) {
-            self::show($t, L('فردا دوباره بیا 🙂', 'Come back tomorrow 🙂') . "\n" . L('✋ امروز سهمیه‌ی دانلودت تموم شده؛', '✋ You’ve used up today’s download quota;'));
+            self::showErr($t, L('فردا دوباره بیا 🙂', 'Come back tomorrow 🙂') . "\n" . L('✋ امروز سهمیه‌ی دانلودت تموم شده؛', '✋ You’ve used up today’s download quota;'));
             return;
         }
         $link['url'] = 'https://open.spotify.com/' . $ref[0] . '/' . $ref[1];
@@ -731,7 +719,7 @@ final class Downloader
         try {
             $slot = self::acquireSlot($job);
             if ($slot === null) {
-                self::show($job, L('😮‍💨 سرور الان خیلی شلوغه؛', '😮‍💨 The server is very busy right now;') . "\n" . L('چند دقیقه دیگه لینک رو دوباره بفرست.', 'send the link again in a few minutes.'));
+                self::showErr($job, L('😮‍💨 سرور الان خیلی شلوغه؛', '😮‍💨 The server is very busy right now;') . "\n" . L('چند دقیقه دیگه لینک رو دوباره بفرست.', 'send the link again in a few minutes.'));
                 return;
             }
             self::rmrf($dir);
@@ -775,7 +763,7 @@ final class Downloader
         }
         if ($ok > 0) {
             $bot = App::botUsername();
-            Rich::sendHtml($job['chat'], self::asCard(($d = dirMark($job['title'])) . '🎶 <b>' . h(mb_substr($job['title'], 0, 300)) . "</b>\n" . ($job['uploader'] !== '' ? $d . '👤 ' . bidi(h($job['uploader'])) . "\n" : '') . "\n" . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>"));
+            Rich::sendHtml($job['chat'], asCard(($d = dirMark($job['title'])) . '🎶 <b>' . h(mb_substr($job['title'], 0, 300)) . "</b>\n" . ($job['uploader'] !== '' ? $d . '👤 ' . bidi(h($job['uploader'])) . "\n" : '') . "\n" . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>"));
         }
         $text = '✅ ' . fa((string) $ok) . L(' از ', ' of ') . fa((string) $total) . L(' آهنگ فرستاده شد', ' songs sent');
         if ($stop === 'quota') {
@@ -1131,7 +1119,7 @@ final class Downloader
         }
         $r = self::begin($token, (string) $job['auto'], (int) $job['owner']);
         if (isset($r['error']) && $r['error'] !== '') {
-            self::show($job, $r['error']);
+            self::showErr($job, $r['error']);
         }
     }
 
@@ -1217,7 +1205,7 @@ final class Downloader
         if (!empty($job['imid'])) {
             self::show($job, self::stageText($job, L('⏳ آماده‌ی دانلود...', '⏳ Getting ready to download...')));
         } elseif (!$job['card']) {
-            $r = Rich::sendHtml($job['chat'], self::asCard(self::stageText($job, L('⏳ آماده‌ی دانلود...', '⏳ Getting ready to download...'))), null, null, null, false);
+            $r = Rich::sendHtml($job['chat'], asCard(self::stageText($job, L('⏳ آماده‌ی دانلود...', '⏳ Getting ready to download...'))), null, null, null, false);
             $card = (int) ($r['result']['message_id'] ?? 0);
             if (!$card) {
                 Store::delete('dl_busy', (string) $uid);
@@ -1508,7 +1496,7 @@ final class Downloader
         }
         if ($fmt === 'x') {
             if (!empty($job['imid'])) {
-                self::show($job, L('✖️ بیخیال شدی.', '✖️ You cancelled.'));
+                self::showErr($job, L('✖️ بیخیال شدی.', '✖️ You cancelled.'));
             } else {
                 $tg->call('deleteMessage', ['chat_id' => $job['chat'], 'message_id' => $job['card']], 8);
             }
@@ -1556,7 +1544,7 @@ final class Downloader
         try {
             $slot = self::acquireSlot($job);
             if ($slot === null) {
-                self::show($job, L('😮‍💨 سرور الان خیلی شلوغه؛', '😮‍💨 The server is very busy right now;') . "\n" . L('چند دقیقه دیگه لینک رو دوباره بفرست.', 'send the link again in a few minutes.'));
+                self::showErr($job, L('😮‍💨 سرور الان خیلی شلوغه؛', '😮‍💨 The server is very busy right now;') . "\n" . L('چند دقیقه دیگه لینک رو دوباره بفرست.', 'send the link again in a few minutes.'));
                 return;
             }
             self::rmrf($dir);
@@ -1604,12 +1592,12 @@ final class Downloader
             $file = self::pickFile($dir);
             if ($file === null) {
                 logError('dl', "{$job['site']} {$fmt} failed (exit {$res['code']}): " . self::lastLine($res['err']));
-                self::show($job, self::explain($res['err'] . "\n" . $res['out'], $res['code']), self::retryKeyboard($token, $fmt));
+                self::showErr($job, self::explain($res['err'] . "\n" . $res['out'], $res['code']), self::retryKeyboard($token, $fmt));
                 return;
             }
             $size = (int) filesize($file);
             if ($size > $limit) {
-                self::show($job, L('📦 حجمش ', '📦 Its size is ') . self::mb($size) . L(' شد و از سقف ', ', which is over the ') . self::mb($limit) . L(" بیشتره 😕\n", " limit 😕\n")
+                self::showErr($job, L('📦 حجمش ', '📦 Its size is ') . self::mb($size) . L(' شد و از سقف ', ', which is over the ') . self::mb($limit) . L(" بیشتره 😕\n", " limit 😕\n")
                     . ($fmt === 'mp3' ? '' : L('💡 «کم‌حجم» یا «فقط صدا» رو امتحان کن.', '💡 Try “Low size” or “Audio only”.')), self::retryKeyboard($token, $fmt));
                 return;
             }
@@ -1626,7 +1614,7 @@ final class Downloader
                 if ($sent !== null && !empty($sent['msg'])) {
                     $tg->call('deleteMessage', ['chat_id' => $chat, 'message_id' => (int) $sent['msg']], 8);
                 }
-                self::show($job, L('❌ آپلود تو تلگرام نشد؛', '❌ Upload to Telegram failed;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, $fmt));
+                self::showErr($job, L('❌ آپلود تو تلگرام نشد؛', '❌ Upload to Telegram failed;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, $fmt));
                 return;
             }
             $stored = $sent;
@@ -1643,7 +1631,7 @@ final class Downloader
             }
         } catch (\Throwable $e) {
             logError('dl', 'worker: ' . $e->getMessage());
-            self::show($job, L('❌ یه مشکلی پیش اومد؛', '❌ Something went wrong;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, $fmt));
+            self::showErr($job, L('❌ یه مشکلی پیش اومد؛', '❌ Something went wrong;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, $fmt));
         } finally {
             self::rmrf($dir);
             Store::delete('dl_busy', (string) $job['owner']);
@@ -1817,7 +1805,7 @@ final class Downloader
             return !empty($r['ok']);
         }
         [$kind, $id] = $first;
-        $r = $kind === 'video' ? Rich::editInlineVideo($imid, $cap, $id, $kb) : Rich::editInlinePhoto($imid, $cap, $id, $kb, false);
+        $r = $kind === 'video' ? Rich::editInlineVideo($imid, asCard($cap), $id, $kb) : Rich::editInlinePhoto($imid, asCard($cap), $id, $kb, false);
         return !empty($r['ok']);
     }
 
@@ -2060,13 +2048,13 @@ final class Downloader
             // Guest message: every item goes into ONE slideshow inside the guest message itself.
             if (!$items) {
                 logError('dl', "{$job['site']} guest album failed (exit {$res['code']}): " . self::lastLine($res['err']));
-                self::show($job, self::explain($res['err'] . "\n" . $res['out'], $res['code']), self::retryKeyboard($token, 'all'));
+                self::showErr($job, self::explain($res['err'] . "\n" . $res['out'], $res['code']), self::retryKeyboard($token, 'all'));
                 return;
             }
             self::show($job, self::stageText($job, L('📤 دارم می‌فرستمشون... (', '📤 Sending them... (') . fa((string) count($items)) . L(' تا)', ' files)')));
             $cap = self::caption($job) . ($skipped > 0 ? "\n\n📦 " . fa((string) $skipped) . L(' تا از فایل‌ها حجمشون زیاد بود یا آپلود نشد.', ' of the files were too big or failed to upload.') : '');
             if (!self::slideshowInline((string) $job['imid'], $chat, $items, $cap, $job, $dir)) {
-                self::show($job, L('❌ آپلود تو تلگرام نشد؛', '❌ Upload to Telegram failed;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, 'all'));
+                self::showErr($job, L('❌ آپلود تو تلگرام نشد؛', '❌ Upload to Telegram failed;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, 'all'));
                 return;
             }
             self::charge((int) $job['owner']);
@@ -2085,7 +2073,7 @@ final class Downloader
         }
         if (!$items && !$big) {
             logError('dl', "{$job['site']} album failed (exit {$res['code']}): " . self::lastLine($res['err']));
-            self::show($job, self::explain($res['err'] . "\n" . $res['out'], $res['code']), self::retryKeyboard($token, 'all'));
+            self::showErr($job, self::explain($res['err'] . "\n" . $res['out'], $res['code']), self::retryKeyboard($token, 'all'));
             return;
         }
 
@@ -2126,7 +2114,7 @@ final class Downloader
             }
         }
         if (!$ok) {
-            self::show($job, L('❌ آپلود تو تلگرام نشد؛', '❌ Upload to Telegram failed;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, 'all'));
+            self::showErr($job, L('❌ آپلود تو تلگرام نشد؛', '❌ Upload to Telegram failed;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, 'all'));
             return;
         }
         if ($skipped > 0) {
@@ -2375,7 +2363,7 @@ final class Downloader
             if (env('DL_STORE_CHAT', '') === '' && !empty($r['result']['message_id'])) {
                 $tg->call('deleteMessage', ['chat_id' => $viaStore, 'message_id' => (int) $r['result']['message_id']], 8);
             }
-            $rr = Rich::sendVideo($job['chat'], self::caption($job, true), (string) $id, $job['reply_to'] ? (int) $job['reply_to'] : null);
+            $rr = Rich::sendVideo($job['chat'], asCard(self::caption($job, true)), (string) $id, $job['reply_to'] ? (int) $job['reply_to'] : null);
             if (empty($rr['ok'])) {
                 logWarn('dl', 'rich video send failed: ' . (string) ($rr['description'] ?? ''));
                 return null;
@@ -2501,7 +2489,7 @@ final class Downloader
                 logError('dl', 'mtproto video: no file_id after forward');
                 return null;
             }
-            $rr = Rich::sendVideo($job['chat'], self::caption($job, true), $fid, $job['reply_to'] ? (int) $job['reply_to'] : null);
+            $rr = Rich::sendVideo($job['chat'], asCard(self::caption($job, true)), $fid, $job['reply_to'] ? (int) $job['reply_to'] : null);
             if (empty($rr['ok'])) {
                 logWarn('dl', 'rich video send failed: ' . (string) ($rr['description'] ?? ''));
                 return null;
@@ -2533,7 +2521,7 @@ final class Downloader
             return false;
         }
         $r = $c['type'] === 'video'
-            ? Rich::editInlineVideo((string) $job['imid'], self::caption($job, true), (string) $c['file_id'])
+            ? Rich::editInlineVideo((string) $job['imid'], asCard(self::caption($job, true)), (string) $c['file_id'])
             : null;
         if ($c['type'] === 'audio') {
             $r = Rich::editInlineAudio((string) $job['imid'], self::audioCaptionHtml($job), (string) $c['file_id']);
@@ -2566,7 +2554,7 @@ final class Downloader
             return false;
         }
         if ($c['type'] === 'video') {
-            $r = Rich::sendVideo($job['chat'], self::caption($job, true), (string) $c['file_id'], $job['reply_to'] ? (int) $job['reply_to'] : null);
+            $r = Rich::sendVideo($job['chat'], asCard(self::caption($job, true)), (string) $c['file_id'], $job['reply_to'] ? (int) $job['reply_to'] : null);
             return !empty($r['ok']);
         }
         if ($c['type'] === 'audio') {
@@ -2906,19 +2894,19 @@ final class Downloader
 
     private static function ghPrivateText(): string
     {
-        return L('🔒 این ریپو خصوصیه یا وجود نداره.', '🔒 This repo is private or doesn’t exist.');
+        return errc(L('🔒 این ریپو خصوصیه یا وجود نداره.', '🔒 This repo is private or doesn’t exist.'));
     }
 
     private static function ghSizeError(): string
     {
-        return L('📦 حجمش از سقف ', '📦 Its size is over the ') . self::limitText() . L(' بیشتره 😕', ' limit 😕');
+        return errc(L('📦 حجمش از سقف ', '📦 Its size is over the ') . self::limitText() . L(' بیشتره 😕', ' limit 😕'));
     }
 
     private static function ghPrepare(array $t, array $link, int $uid, int $replyTo): void
     {
         $ref = self::ghParse($link['url']);
         if ($ref === null) {
-            self::show($t, self::genericError());
+            self::showErr($t, self::genericError());
             return;
         }
         $o    = $ref['o'];
@@ -2926,7 +2914,7 @@ final class Downloader
         [$code, $info] = self::ghGet('/repos/' . rawurlencode($o) . '/' . rawurlencode($r));
         if (!is_array($info) || empty($info['name'])) {
             $limited = $code === 429 || ($code === 403 && stripos((string) ($info['message'] ?? ''), 'rate limit') !== false);
-            self::show($t, $limited ? self::explain('http error 429') : ($code === 404 || $code === 403 || $code === 451 ? self::ghPrivateText() : self::genericError()));
+            self::showErr($t, $limited ? self::explain('http error 429') : ($code === 404 || $code === 403 || $code === 451 ? self::ghPrivateText() : self::genericError()));
             return;
         }
         $o = (string) ($info['owner']['login'] ?? $o);
@@ -3060,7 +3048,7 @@ final class Downloader
         }
         if ($act === 'x') {
             if (!empty($job['imid'])) {
-                self::show($job, L('✖️ بیخیال شدی.', '✖️ You cancelled.'));
+                self::showErr($job, L('✖️ بیخیال شدی.', '✖️ You cancelled.'));
             } else {
                 $tg->call('deleteMessage', ['chat_id' => $job['chat'], 'message_id' => $job['card']], 8);
             }
@@ -3081,7 +3069,7 @@ final class Downloader
             return;
         }
         if (!self::quotaLeft($uid)) {
-            $tg->alert($cq, self::quotaText());
+            $tg->alert($cq, errPlain(self::quotaText()));
             return;
         }
         if (!empty($job['picked'])) {
@@ -3127,7 +3115,7 @@ final class Downloader
     private static function ghFail(array $job, string $text, string $token, string $act): void
     {
         $rows = [[btn(L('🔁 دوباره', '🔁 Retry'), "gh:{$token}:{$act}", 'primary')], [btn(L('✖️ بیخیال', '✖️ Cancel'), "gh:{$token}:x", null)]];
-        self::show($job, self::ghStage($job, $text), ikb($rows));
+        self::showErr($job, $text, ikb($rows));
         $job['picked'] = false;
         Store::set('gh', $token, $job);
     }

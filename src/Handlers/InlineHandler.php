@@ -233,7 +233,7 @@ final class InlineHandler
         }
         $tg = App::tg();
         if ($job['kind'] === 'ai' && AI::busy((int) ($job['from']['id'] ?? 0))) {
-            Rich::editInlineRich($imid, (Lang::is('en') ? AI::BUSY_TEXT_EN : AI::BUSY_TEXT));
+            Rich::editInlineRich($imid, errc((Lang::is('en') ? AI::BUSY_TEXT_EN : AI::BUSY_TEXT)));
             return;
         }
         if ($job['kind'] === 'ai' && AI::limited((int) ($job['from']['id'] ?? 0))) {
@@ -316,11 +316,13 @@ final class InlineHandler
                 self::$failKb = AnswerButtons::retryKeyboard();
                 AnswerButtons::attachInline($imid, ['u' => $uid, 'q' => $q, 'a' => $answer, 'h' => self::aiHead($q), 'f' => 1]);
             }
-            $text   = self::aiHead($q) . AI::toHtml(AI::fit($answer, self::aiHead($q)));
+            $text   = $res['answer'] === null
+                ? errc($answer)
+                : self::aiHead($q) . AI::toHtml(AI::fit($answer, self::aiHead($q)));
         } else {
             $out  = AI::translateFast($q);
             $pre  = '<b>📝 ' . h(preg_replace('/\s+/u', ' ', mb_substr($q, 0, 256))) . "</b>\n\n🌐 ";
-            $text = titled($pre . ($out !== null ? h($out) : (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)));
+            $text = $out !== null ? titled($pre . h($out)) : errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT));
             if ($out === null) {
                 self::$failKb = AnswerButtons::retryKeyboard();
                 AnswerButtons::attachInline($imid, ['k' => 'tr', 'u' => $uid, 'q' => $q, 'a' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'h' => $pre, 'x' => $pre, 'f' => 1]);

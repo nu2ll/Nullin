@@ -78,7 +78,7 @@ final class GamesMenu
         $chatId = $msg['chat']['id'];
         $from   = $msg['from'];
         if (!self::anyOn()) {
-            Rich::notice($msg, L('🎮 بازی‌ها فعلاً خاموشن.', '🎮 Games are switched off right now.'));
+            Rich::notice($msg, errc(L('🎮 بازی‌ها فعلاً خاموشن.', '🎮 Games are switched off right now.')));
             return;
         }
         $r   = Rich::send($chatId, self::text($from), self::keyboard(), $private ? null : (int) ($msg['message_id'] ?? 0));

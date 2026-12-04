@@ -227,7 +227,7 @@ final class LinkCheck
 
     private static function waitText(): string
     {
-        return L("یه‌کم دیگه بیا 😅\n⏳ هر دقیقه فقط یه ردیاب اشتراک!", "Come back in a bit 😅\n⏳ Only one link trace per minute!");
+        return errc(L("یه‌کم دیگه بیا 😅\n⏳ هر دقیقه فقط یه ردیاب اشتراک!", "Come back in a bit 😅\n⏳ Only one link trace per minute!"));
     }
 
     private static function title(): string

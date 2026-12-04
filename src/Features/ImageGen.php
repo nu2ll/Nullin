@@ -107,7 +107,7 @@ final class ImageGen
             }
             if ($bytes !== null) {
                 $captions = [L('🎨 بفرما، اینم عکست!', '🎨 Here\'s your picture!'), L('🖼 اینم از این، امیدوارم خوشت بیاد!', '🖼 Here it is, hope you like it!'), L('✨ تازه از زیر قلمم دراومده!', '✨ Fresh off my brush!')];
-                $sent     = $tg->sendPhotoBytes($chatId, $bytes, h($caption ?? $captions[array_rand($captions)]), $origId, true);
+                $sent     = $tg->sendPhotoBytes($chatId, $bytes, boxOnly(h($caption ?? $captions[array_rand($captions)])), $origId, true);
             }
         } finally {
             $live->stop();
@@ -174,7 +174,7 @@ final class ImageGen
             return false;
         }
         $captions = [L('🎨 بفرما، اینم عکست!', '🎨 Here\'s your picture!'), L('🖼 اینم از این، امیدوارم خوشت بیاد!', '🖼 Here it is, hope you like it!'), L('✨ تازه از زیر قلمم دراومده!', '✨ Fresh off my brush!')];
-        $cap      = h($caption ?? $captions[array_rand($captions)]);
+        $cap      = boxOnly(h($caption ?? $captions[array_rand($captions)]));
         $sent = $tg->sendPhotoBytes($chatId, $bytes, $cap, $msg['message_id'] ?? null, true);
         self::clear($chatId, $live, $statusId);
         if (!$sent) {

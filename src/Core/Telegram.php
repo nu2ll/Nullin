@@ -340,7 +340,7 @@ final class Telegram
             $r = $this->call('sendRichMessage', [
                 'chat_id'          => $chatId,
                 'rich_message'     => [
-                    'html'   => '<img src="tg://photo?id=pic"/>' . ($html !== '' ? '<p>' . str_replace("\n", '<br>', $html) . '</p>' : '') . Rich::buttonsHtml($kb),
+                    'html'   => '<img src="tg://photo?id=pic"/>' . ($html === '' ? '' : (str_starts_with($html, Rich::RAW) ? substr($html, strlen(Rich::RAW)) : '<p>' . str_replace("\n", '<br>', $html) . '</p>')) . Rich::buttonsHtml($kb),
                     'media'  => [['id' => 'pic', 'media' => ['type' => 'photo', 'media' => 'attach://picfile']]],
                 ] + (Lang::is('fa') ? ['is_rtl' => true] : []),
                 'picfile'          => new CURLFile($tmp, $mime, "nullini.{$ext}"),
@@ -361,7 +361,7 @@ final class Telegram
     {
         $r = $this->richPhotoUpload($chatId, $bytes, $caption, $replyTo, null);
         if ($r === null) {
-            return $this->sendPhotoBytesClassic($chatId, $bytes, $caption, $replyTo, $ai);
+            return $this->sendPhotoBytesClassic($chatId, $bytes, (string) preg_replace('#</?(?:aside|blockquote)>#', '', str_replace(Rich::RAW, '', $caption)), $replyTo, $ai);
         }
         if ($ai) {
             AI::markMsg($chatId, $r['result']['message_id'] ?? 0);
