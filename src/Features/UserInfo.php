@@ -143,7 +143,7 @@ final class UserInfo
                 ['text' => $short, 'copy_text' => ['text' => mb_substr($value, 0, 256)], 'style' => 'primary'],
             ];
         }
-        $text = L('<b>👤 کارت اطلاعات ', '<b>👤 Info card for ') . safeName($from) . L("</b>\n\nروی هر مقدار بزنی کپی می‌شه 👇", "</b>\n\nTap any value to copy it 👇");
+        $text = titled(L('<b>👤 کارت اطلاعات ', '<b>👤 Info card for ') . safeName($from) . L("</b>\n\nروی هر مقدار بزنی کپی می‌شه 👇", "</b>\n\nTap any value to copy it 👇"));
         return [$text, ikb($rows)];
     }
 

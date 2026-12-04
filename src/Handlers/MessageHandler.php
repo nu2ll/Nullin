@@ -299,10 +299,10 @@ final class MessageHandler
                     Rich::notice($msg, L('هنوز چیزی ازت تو حافظه‌م نیست 🤷', 'I don\'t have anything stored about you yet 🤷'));
                     return true;
                 }
-                Rich::replyTo($msg, L("🧹 <b>پاک کردن حافظه</b>\n\n", "🧹 <b>Clear memory</b>\n\n")
-                    . L("الان <b>", "I currently remember <b>") . fa((string) $count) . L(" مورد</b> درباره‌ات یادمه؛\n", " items</b> about you;\n")
+                Rich::replyTo($msg, card(L("🧹 پاک کردن حافظه", "🧹 Clear memory"),
+                      L("الان <b>", "I currently remember <b>") . fa((string) $count) . L(" مورد</b> درباره‌ات یادمه؛\n", " items</b> about you;\n")
                     . L("اگه پاکشون کنم، از اول باهم آشنا می‌شیم.\n\n", "If I clear them, we'll get to know each other from scratch.\n\n")
-                    . L("⚠️ <i>این کار برگشت نداره.</i> مطمئنی؟", "⚠️ <i>This can't be undone.</i> Are you sure?"), ikb([[
+                    . L("⚠️ <i>این کار برگشت نداره.</i> مطمئنی؟", "⚠️ <i>This can't be undone.</i> Are you sure?")), ikb([[
                     btn(L('🗑 آره، پاک کن', '🗑 Yes, clear it'), 'mem:' . (int) $from['id'] . ':y', 'danger'),
                     btn(L('↩️ نه، بمونه', '↩️ No, keep it'), 'mem:' . (int) $from['id'] . ':n', 'success'),
                 ]]));
@@ -339,7 +339,7 @@ final class MessageHandler
                 return true;
 
             case 'lang':
-                $r = Rich::sendHtml($chatId, L('🌐 زبان ربات رو انتخاب کن:', '🌐 Choose the bot language:'), $private ? null : (int) ($msg['message_id'] ?? 0), Lang::toggleKeyboard());
+                $r = Rich::sendHtml($chatId, card(L('🌐 زبان', '🌐 Language'), L('زبان ربات رو انتخاب کن 👇', 'Choose the bot language 👇')), $private ? null : (int) ($msg['message_id'] ?? 0), Lang::toggleKeyboard());
                 if (!$private && !empty($r['result']['message_id'])) {
                     Store::set('menuowner', "{$chatId}:{$r['result']['message_id']}", (int) $from['id']);
                 }

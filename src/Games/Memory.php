@@ -11,7 +11,7 @@ final class Memory
 
     public static function intro(): string
     {
-        return L("<b>🃏 بازی حافظه</b>\n\nکارت‌های هم‌شکل رو پیدا کن!\n\nحالت بازی رو انتخاب کن:", "<b>🃏 Memory</b>\n\nFind the matching cards!\n\nPick a game mode:");
+        return titled(L("<b>🃏 بازی حافظه</b>\n\nکارت‌های هم‌شکل رو پیدا کن!\n\nحالت بازی رو انتخاب کن:", "<b>🃏 Memory</b>\n\nFind the matching cards!\n\nPick a game mode:"));
     }
 
     public static function modeKeyboard(): array
@@ -198,11 +198,11 @@ final class Memory
             $b   = (int) $s['score'][1];
             $end = !empty($s['resigned']) ? GameKit::resignLine($s)
                 : ($a === $b ? L('🤝 <b>بازی مساوی شد!</b>', '🤝 <b>It’s a draw!</b>') : '🏆 <b>' . GameKit::name($a > $b ? $s['p1'] : $s['p2']) . L(' برد!</b>', ' wins!</b>'));
-            Rich::editInline($imid, self::header($s) . $end, self::board($s, false));
+            GameKit::edit($imid, self::header($s) . $end, self::board($s, false));
             return;
         }
         $turn = (int) $s['turn'] === 1 ? '🔵 ' . GameKit::name($s['p1']) : '🔴 ' . GameKit::name($s['p2'] ?? null, L('هر کی اول بزنه', 'Whoever taps first'));
-        Rich::editInline($imid, self::header($s) . ($note ?? L("👉 نوبت: {$turn}", "👉 Turn: {$turn}")) . GameKit::resignNote($s), self::board($s, true));
+        GameKit::edit($imid, self::header($s) . ($note ?? L("👉 نوبت: {$turn}", "👉 Turn: {$turn}")) . GameKit::resignNote($s), self::board($s, true));
     }
 
     public static function onCallback(array $cq, string $data, string $imid): void
@@ -220,11 +220,11 @@ final class Memory
             function () use (&$s, $imid, $tg) {
                 $s = GameKit::fresh(self::P, $s['p1']);
                 GameKit::save($imid, $s);
-                Rich::editInline($imid, self::intro(), self::modeKeyboard());
+                GameKit::edit($imid, self::intro(), self::modeKeyboard());
             },
             function (string $by) use (&$s, $imid, $tg) {
                 GameKit::save($imid, $s);
-                Rich::editInline($imid, self::header($s) . L("✖️ بازی توسط {$by} لغو شد.", "✖️ Game cancelled by {$by}."), self::board($s, false));
+                GameKit::edit($imid, self::header($s) . L("✖️ بازی توسط {$by} لغو شد.", "✖️ Game cancelled by {$by}."), self::board($s, false));
             },
             function () use (&$s, $imid) {
                 GameKit::save($imid, $s);

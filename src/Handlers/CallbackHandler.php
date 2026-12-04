@@ -97,13 +97,13 @@ final class CallbackHandler
             }
             if ($lc !== null && $lm > 0) {
                 if ($data === 'lang:menu') {
-                    Ui::show($lc, $lm, L('🌐 زبان ربات رو انتخاب کن:', '🌐 Choose the bot language:'), Lang::toggleKeyboard());
+                    Ui::show($lc, $lm, card(L('🌐 زبان', '🌐 Language'), L('زبان ربات رو انتخاب کن 👇', 'Choose the bot language 👇')), Lang::toggleKeyboard());
                 } else {
                     Ui::show($lc, $lm, Ui::startText($cq['from']), Ui::startKeyboard());
                 }
             }
             if ($imid !== null && $data !== 'lang:menu') {
-                Rich::editInline($imid, L('🌐 زبان ربات رو انتخاب کن:', '🌐 Choose the bot language:'), Lang::toggleKeyboard());
+                Rich::editInline($imid, card(L('🌐 زبان', '🌐 Language'), L('زبان ربات رو انتخاب کن 👇', 'Choose the bot language 👇')), Lang::toggleKeyboard());
             }
             $tg->answer($cq, $data === 'lang:menu' ? null : L('✅ زبان فارسی شد', '✅ Language set to English'));
             return;

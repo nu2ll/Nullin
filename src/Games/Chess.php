@@ -15,7 +15,7 @@ final class Chess
 
     public static function intro(): string
     {
-        return L("<b>♟️ شطرنج</b>\n\nشطرنج کامل با همه‌ی قوانین رسمی!\nبا ربات (۳ سطح سختی) یا با دوستت.\n\nحالت بازی رو انتخاب کن:", "<b>♟️ Chess</b>\n\nFull chess with all the official rules!\nPlay the bot (3 difficulty levels) or a friend.\n\nPick a game mode:");
+        return titled(L("<b>♟️ شطرنج</b>\n\nشطرنج کامل با همه‌ی قوانین رسمی!\nبا ربات (۳ سطح سختی) یا با دوستت.\n\nحالت بازی رو انتخاب کن:", "<b>♟️ Chess</b>\n\nFull chess with all the official rules!\nPlay the bot (3 difficulty levels) or a friend.\n\nPick a game mode:"));
     }
 
     public static function modeKeyboard(): array
@@ -25,6 +25,7 @@ final class Chess
 
     private static function show(string $imid, array &$s, string $text, ?array $kb, ?array $view = null): void
     {
+        $text = titled($text);
         $img = $view !== null ? self::img($view) : null;
         $r   = Rich::editInline($imid, $text, $kb, $img['id'] ?? null);
         if ($img !== null && $img['cached'] && empty($r['ok']) && stripos((string) ($r['description'] ?? ''), 'not modified') === false) {

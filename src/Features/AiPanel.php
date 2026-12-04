@@ -41,9 +41,9 @@ final class AiPanel
     public static function text(): string
     {
         $cur = AI::route();
-        return L("<b>🤖 پنل هوش مصنوعی</b>\n\nمدل فعال روی همه‌ی بخش‌ها:\n<b>", "<b>🤖 AI panel</b>\n\nActive model for all features:\n<b>")
+        return titled(L("<b>🤖 پنل هوش مصنوعی</b>\n\nمدل فعال روی همه‌ی بخش‌ها:\n<b>", "<b>🤖 AI panel</b>\n\nActive model for all features:\n<b>")
             . bidi(h(self::label($cur))) . "</b>"
-            . L("\n\n🔎 سرچ وب: <b>", "\n\n🔎 Web search: <b>") . (AI::searchOn() ? L('روشن', 'On') : L('خاموش', 'Off')) . '</b>';
+            . L("\n\n🔎 سرچ وب: <b>", "\n\n🔎 Web search: <b>") . (AI::searchOn() ? L('روشن', 'On') : L('خاموش', 'Off')) . '</b>');
     }
 
     public static function keyboard(): array
@@ -105,7 +105,7 @@ final class AiPanel
                 "⚡ In Auto mode,\nthis level applies to every model.\nHigher is more accurate but slower.\nDefault: the bot’s previous setting."
             );
         }
-        return implode("\n\n", $l);
+        return titled(implode("\n\n", $l));
     }
 
     public static function thinkKeyboard(?string $prov = null, bool $list = false, ?array $model = null): array
@@ -161,7 +161,7 @@ final class AiPanel
         if (!$all) {
             $l[] = L('الان لیست مدل‌ها در دسترس نیست؛ چند دقیقه دیگه دوباره امتحان کن.', 'The model list isn’t available right now; try again in a few minutes.');
         }
-        return implode("\n\n", $l);
+        return titled(implode("\n\n", $l));
     }
 
     public static function providerKeyboard(string $prov, int $page = 0): array

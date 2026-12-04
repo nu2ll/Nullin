@@ -11,7 +11,7 @@ final class MathDuel
 
     public static function intro(): string
     {
-        return L("<b>🔢 دوئل ریاضی</b>\n\nمسابقه‌ی سرعت حساب!\nهر کی زودتر جواب درست بده امتیاز می‌گیره.\n\nحالت بازی رو انتخاب کن:", "<b>🔢 Math Duel</b>\n\nA mental-math speed contest!\nWhoever gives the right answer first scores.\n\nPick a game mode:");
+        return titled(L("<b>🔢 دوئل ریاضی</b>\n\nمسابقه‌ی سرعت حساب!\nهر کی زودتر جواب درست بده امتیاز می‌گیره.\n\nحالت بازی رو انتخاب کن:", "<b>🔢 Math Duel</b>\n\nA mental-math speed contest!\nWhoever gives the right answer first scores.\n\nPick a game mode:"));
     }
 
     public static function modeKeyboard(): array
@@ -188,9 +188,9 @@ final class MathDuel
             self::markActive($imid, false);
         }
         if ($event === 'over' && $s) {
-            Rich::editInline($imid, self::finalText($s), GameKit::replayKeyboard(self::P));
+            GameKit::edit($imid, self::finalText($s), GameKit::replayKeyboard(self::P));
         } elseif (($event === 'next' || $event === 'bot') && $s) {
-            Rich::editInline($imid, self::playText($s), self::playKeyboard($s));
+            GameKit::edit($imid, self::playText($s), self::playKeyboard($s));
         }
     }
 
@@ -213,22 +213,22 @@ final class MathDuel
                     $s                           = self::nextRound($s);
                     GameKit::save($imid, $s);
                     self::markActive($imid, true);
-                    Rich::editInline($imid, self::playText($s), self::playKeyboard($s));
+                    GameKit::edit($imid, self::playText($s), self::playKeyboard($s));
                 } else {
                     $s['status'] = 'lobby';
                     GameKit::save($imid, $s);
-                    Rich::editInline($imid, self::lobbyText($s), self::lobbyKeyboard());
+                    GameKit::edit($imid, self::lobbyText($s), self::lobbyKeyboard());
                 }
             },
             function () use (&$s, $imid, $tg) {
                 $s = GameKit::fresh(self::P, $s['p1']);
                 GameKit::save($imid, $s);
-                Rich::editInline($imid, self::intro(), self::modeKeyboard());
+                GameKit::edit($imid, self::intro(), self::modeKeyboard());
             },
             function (string $by) use (&$s, $imid, $tg) {
                 GameKit::save($imid, $s);
                 self::markActive($imid, false);
-                Rich::editInline($imid, '<b>' . L('🔢 دوئل ریاضی', '🔢 Math Duel') . "</b>\n" . divider() . "\n" . L("✖️ بازی توسط {$by} لغو شد.", "✖️ Game cancelled by {$by}."), GameKit::replayKeyboard(self::P));
+                GameKit::edit($imid, '<b>' . L('🔢 دوئل ریاضی', '🔢 Math Duel') . "</b>\n" . divider() . "\n" . L("✖️ بازی توسط {$by} لغو شد.", "✖️ Game cancelled by {$by}."), GameKit::replayKeyboard(self::P));
             }
         );
         if ($handled) {
@@ -251,7 +251,7 @@ final class MathDuel
                 $tg->answer($cq, L('✅ قبلاً اومدی تو بازی', '✅ You’re already in the game'));
                 return;
             }
-            Rich::editInline($imid, self::lobbyText($joined), self::lobbyKeyboard());
+            GameKit::edit($imid, self::lobbyText($joined), self::lobbyKeyboard());
             $tg->answer($cq, L('✅ اومدی تو بازی!', '✅ You joined the game!'));
             return;
         }
@@ -274,7 +274,7 @@ final class MathDuel
             $s            = self::nextRound($s);
             GameKit::save($imid, $s);
             self::markActive($imid, true);
-            Rich::editInline($imid, self::playText($s), self::playKeyboard($s));
+            GameKit::edit($imid, self::playText($s), self::playKeyboard($s));
             $tg->answer($cq, L('🚀 شروع!', '🚀 Go!'));
             return;
         }
@@ -317,7 +317,7 @@ final class MathDuel
 
             switch ($result) {
                 case 'ok':
-                    Rich::editInline($imid, self::playText($upd), self::playKeyboard($upd));
+                    GameKit::edit($imid, self::playText($upd), self::playKeyboard($upd));
                     $tg->answer($cq, L('✅ آفرین! +' . fa((int) $value), '✅ Nice! +' . (int) $value));
                     return;
                 case 'wrong':

@@ -115,8 +115,8 @@ final class Switches
     public static function text(): string
     {
         $off = self::load();
-        return L("<b>🧰 مدیریت ابزارها</b>\n\nروی هر دکمه بزنی روشن/خاموش می‌شه.\nسبز = روشن · قرمز = خاموش", "<b>🧰 Tool management</b>\n\nTap a button to switch it on/off.\nGreen = on · Red = off")
-            . ($off ? L("\n\nخاموش: ", "\n\nOff: ") . fa((string) count($off)) . L(' از ', ' of ') . fa((string) count(self::TOOLS)) : '');
+        return titled(L("<b>🧰 مدیریت ابزارها</b>\n\nروی هر دکمه بزنی روشن/خاموش می‌شه.\nسبز = روشن · قرمز = خاموش", "<b>🧰 Tool management</b>\n\nTap a button to switch it on/off.\nGreen = on · Red = off")
+            . ($off ? L("\n\nخاموش: ", "\n\nOff: ") . fa((string) count($off)) . L(' از ', ' of ') . fa((string) count(self::TOOLS)) : ''));
     }
 
     public static function keyboard(): array

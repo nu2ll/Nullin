@@ -118,6 +118,6 @@ final class Membership
     public static function text(string $for = ''): string
     {
         $what = $for === 'download' ? L('دانلود', 'download with') : L('استفاده', 'use');
-        return L("🔒 <b>یه قدم تا شروع!</b>\n\nبرای {$what} از نالین\nاول عضو کانال/گروه زیر شو، بعد «✅ عضو شدم» رو بزن 👇", "🔒 <b>One step to start!</b>\n\nTo {$what} Nullin,\nfirst join the channel/group below, then tap “✅ I joined” 👇");
+        return titled(L("<b>🔒 یه قدم تا شروع!</b>\n\nبرای {$what} از نالین\nاول عضو کانال/گروه زیر شو، بعد «✅ عضو شدم» رو بزن 👇", "<b>🔒 One step to start!</b>\n\nTo {$what} Nullin,\nfirst join the channel/group below, then tap “✅ I joined” 👇"));
     }
 }

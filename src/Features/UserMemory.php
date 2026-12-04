@@ -184,10 +184,10 @@ final class UserMemory
         if ($x[2] === 'y') {
             self::clear($uid);
             $tg->answer($cq, L('✅ پاک شد', '✅ Cleared'));
-            $show(L("✅ <b>پاک شد</b>\nحافظه‌م درباره‌ات خالی شد؛ از اول باهم آشنا می‌شیم 🙂", "✅ <b>Cleared</b>\nMy memory about you is empty; we'll get to know each other from scratch 🙂"));
+            $show(card(L('✅ پاک شد', '✅ Cleared'), L('حافظه‌م درباره‌ات خالی شد؛ از اول باهم آشنا می‌شیم 🙂', "My memory about you is empty; we'll get to know each other from scratch 🙂")));
             return;
         }
         $tg->answer($cq);
-        $show(L("👌 باشه، چیزی پاک نشد همه‌چی سر جاشه.", "👌 Okay, nothing was cleared, everything stays."));
+        $show(card(L('👌 باشه', '👌 Okay'), L('چیزی پاک نشد؛ همه‌چی سر جاشه.', 'Nothing was cleared, everything stays.')));
     }
 }

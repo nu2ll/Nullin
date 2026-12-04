@@ -818,7 +818,7 @@ final class Ui
         $b = '@' . App::botUsername();
         $c = static fn(string $s) => "<code>{$b} {$s}</code>";
 
-        return match ($key) {
+        $text = match ($key) {
             'ai' => L("<b>🧠 هوش مصنوعی</b>\n", "<b>🧠 AI</b>\n")
                 . L("هر سؤالی داری بپرس؛\n", "Ask anything;\n")
                 . L("از درس و کد تا مشاوره و گپ.\n\n", "from homework and code to advice and chat.\n\n")
@@ -1042,6 +1042,8 @@ final class Ui
                 . L("منو ادمین گروه کن تا پیام‌ها به دستم برسه.", "make me a group admin so I can receive messages."),
             default => L("<b>📘 راهنما</b>", "<b>📘 Help</b>"),
         };
+
+        return titled($text, true);
     }
 
     private const HELP_LAYOUT = [

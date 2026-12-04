@@ -807,6 +807,11 @@ final class Business
         return [$text, $kb];
     }
 
+    private static function show($chatId, $msgId, string $text, ?array $kb = null): void
+    {
+        Ui::show($chatId, $msgId, titled($text), $kb);
+    }
+
     public static function onCallback(array $cq, string $data): void
     {
         $tg     = App::tg();
@@ -833,7 +838,7 @@ final class Business
             self::save($uid, ['prompt' => '']);
         } elseif ($data === 'bz:key') {
             Store::set('biz_wait', (string) $uid, ['step' => 'key']);
-            Ui::show($chatId, $msgId, L(
+            self::show($chatId, $msgId, L(
                 "<b>🔑 کلید گروک</b>\nکلید API گروکت رو همین‌جا بفرست؛\nبا <code>gsk_</code> شروع می‌شه.\nرایگانه، از console.groq.com/keys بگیر.\n\n🔁 می‌تونی چند کلید بفرستی (هر کدوم تو یه خط)\nیا هر بار یکی اضافه کنی؛ منشی بینشون می‌چرخه\nو اگه یکی خطا داد، سراغ بعدی می‌ره.\n\n💡 بعد از ذخیره، پیامی که کلید توشه پاک می‌شه.",
                 "<b>🔑 Groq key</b>\nSend your Groq API key right here;\nit starts with <code>gsk_</code>.\nIt’s free, get one at console.groq.com/keys.\n\n🔁 You can send several keys (one per line)\nor add them one at a time; the assistant rotates between them\nand moves on to the next if one fails.\n\n💡 After saving, the message containing the key is deleted."
             ), ikb([[btn(L('🗑 حذف همه کلیدها', '🗑 Delete all keys'), 'bz:kc', 'danger')], $back]));
@@ -847,14 +852,14 @@ final class Business
                 $rows[] = [btn(FreeAI::title('groq', $e['id']), 'bz:md:' . $i, null)];
             }
             $rows[] = $back;
-            Ui::show($chatId, $msgId, L("<b>🤖 انتخاب مدل</b>\nمدل مورد نظرت رو انتخاب کن 😎\nمنشی با همون به پیام‌هات جواب می‌ده.", "<b>🤖 Choose model</b>\nPick the model you want 😎\nThe assistant will use it to reply to your messages."), ikb($rows));
+            self::show($chatId, $msgId, L("<b>🤖 انتخاب مدل</b>\nمدل مورد نظرت رو انتخاب کن 😎\nمنشی با همون به پیام‌هات جواب می‌ده.", "<b>🤖 Choose model</b>\nPick the model you want 😎\nThe assistant will use it to reply to your messages."), ikb($rows));
             $tg->answer($cq);
             return;
         } elseif (preg_match('/^bz:md:(\d+)$/', $data, $m) && isset(FreeAI::models('groq')[(int) $m[1]])) {
             self::save($uid, ['model' => FreeAI::models('groq')[(int) $m[1]]['id']]);
         } elseif ($data === 'bz:prompt') {
             Store::set('biz_wait', (string) $uid, ['step' => 'prompt']);
-            Ui::show($chatId, $msgId, L(
+            self::show($chatId, $msgId, L(
                 "<b>📝 پرامپت منشی</b>\nشخصیت و دستورالعمل منشی رو بفرست.\n\nمثال:\n<code>تو منشی شخصی من هستی؛\nوقتی نیستم مودب و کوتاه جواب بده\nو بگو وقتی خودم اومدم راهنماییت می‌کنم.</code>\n\n💡 اگه پرامپت نذاری، بدون پرامپت جواب می‌ده.",
                 "<b>📝 Assistant prompt</b>\nSend the assistant’s personality and instructions.\n\nExample:\n<code>You are my personal assistant;\nwhen I’m away, reply politely and briefly\nand say I’ll get back to them when I’m back.</code>\n\n💡 If you don’t set a prompt, it replies without one."
             ), ikb([[btn(L('🗑 حذف پرامپت', '🗑 Delete prompt'), 'bz:clr', 'danger')], $back]));
@@ -866,7 +871,7 @@ final class Business
                 $rows[] = array_map(static fn($k) => btn(self::modes()[$k][0], 'bz:pm:' . $k, null), $pair);
             }
             $rows[] = $back;
-            Ui::show($chatId, $msgId, L(
+            self::show($chatId, $msgId, L(
                 "<b>⏱ حالت پاسخ‌دهی</b>\nبعد از هر جواب، یا وقتی خودت دستی\nتو یه چت پیام می‌دی، چقدر ساکت بمونم؟\n\n⚡ فوری: همیشه جواب می‌دم؛\nفقط بعد از پیام دستی خودت ۱ دقیقه صبر می‌کنم.\n♾ دائمی: بعد از اولین جواب یا پیام دستی‌ت،\nدیگه خودکار جواب نمی‌دم.",
                 "<b>⏱ Reply mode</b>\nAfter each reply, or when you message\nin a chat manually, how long should I stay quiet?\n\n⚡ Instant: I always reply;\nI only wait 1 minute after your own manual message.\n♾ Forever: after the first reply or your manual message,\nI stop replying automatically."
             ), ikb($rows));
@@ -881,7 +886,7 @@ final class Business
                 $rows[] = [btn(($k === $cur ? '✅ ' : '') . AI::thinkLabel($k), 'bz:th:' . $k, $k === $cur ? 'success' : null)];
             }
             $rows[] = $back;
-            Ui::show($chatId, $msgId, L(
+            self::show($chatId, $msgId, L(
                 "<b>🧠 سطح فکر کردن</b>\nمنشی قبل از جواب چقدر فکر کنه؟\n\nفقط روی مدل‌هایی اثر داره که فکر کردن دارن.\nکمتر = سریع‌تر، بیشتر = دقیق‌تر.\n\nاین تنظیم مخصوص منشی توئه و به هوش مصنوعی اصلی ربات ربطی نداره.",
                 "<b>🧠 Thinking level</b>\nHow much should the assistant think before replying?\n\nIt only affects models that support thinking.\nLower = faster, higher = more accurate.\n\nThis setting is for your assistant only and doesn’t affect the bot’s main AI."
             ), ikb($rows));
@@ -904,7 +909,7 @@ final class Business
                     $rows[] = array_map(static fn($h) => btn(($h === $cur ? '✅ ' : '') . self::hourLabel($h), "bz:hr:{$act}:{$h}", $h === $cur ? 'success' : null), $chunk);
                 }
                 $rows[] = [btn(L('🔙 برگشت', '🔙 Back'), 'bz:hr', null)];
-                Ui::show($chatId, $msgId, $act === 'f'
+                self::show($chatId, $msgId, $act === 'f'
                     ? L("<b>🌅 ساعت شروع</b>\nمنشی از چه ساعتی فعال بشه؟", "<b>🌅 Start time</b>\nFrom what hour should the assistant be active?")
                     : L("<b>🌙 ساعت پایان</b>\nمنشی تا چه ساعتی فعال باشه؟", "<b>🌙 End time</b>\nUntil what hour should the assistant be active?"), ikb($rows));
                 $tg->answer($cq);
@@ -912,12 +917,12 @@ final class Business
             }
             self::clear($uid);
             [$text, $kb] = self::hoursMenu($uid);
-            Ui::show($chatId, $msgId, $text, $kb);
+            self::show($chatId, $msgId, $text, $kb);
             $tg->answer($cq);
             return;
         } elseif ($data === 'bz:how') {
             $bot = App::botUsername();
-            Ui::show($chatId, $msgId, L(
+            self::show($chatId, $msgId, L(
                 "<b>➕ اتصال به اکانت</b>\n\n۱. تلگرام ← پروفایل\n۲. ویرایش پروفایل\n۳. خودکار سازی گفت و گو\n۴. یوزرنیم منو بزن: <code>@{$bot}</code>\n۵. چت‌هایی که می‌خوای جواب بدم رو انتخاب کن\n\n💡 دسترسی «پاسخ به پیام‌ها» رو هم بده،\nوگرنه نمی‌تونم جواب بدم.",
                 "<b>➕ Connect to account</b>\n\n1. Telegram → Settings\n2. Telegram Business\n3. Chatbots\n4. Enter my username: <code>@{$bot}</code>\n5. Choose the chats you want me to reply in\n\n💡 Also grant the “Reply to messages” permission,\nor I won’t be able to reply."
             ), ikb([$back]));
@@ -927,7 +932,7 @@ final class Business
 
         self::clear($uid);
         [$text, $kb] = self::panel($uid);
-        Ui::show($chatId, $msgId, $text, $kb);
+        self::show($chatId, $msgId, $text, $kb);
         $tg->answer($cq);
     }
 
@@ -962,7 +967,7 @@ final class Business
             $done = L('پرامپت ذخیره شد ✅', 'Prompt saved ✅');
         }
         [$panel, $kb] = self::panel($uid);
-        Rich::send($msg['chat']['id'], "{$done}\n\n" . $panel, $kb);
+        Rich::send($msg['chat']['id'], Rich::RAW . '<p>' . $done . '</p>' . substr($panel, strlen(Rich::RAW)), $kb);
         return true;
     }
 }

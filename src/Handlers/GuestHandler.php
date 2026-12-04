@@ -359,7 +359,7 @@ final class GuestHandler
 
             case 'lang':
                 Users::hit("cmd:{$cmd}");
-                self::send($qid, L('🌐 زبان ربات رو انتخاب کن:', '🌐 Choose the bot language:'), Lang::toggleKeyboard());
+                self::send($qid, card(L('🌐 زبان', '🌐 Language'), L('زبان ربات رو انتخاب کن 👇', 'Choose the bot language 👇')), Lang::toggleKeyboard());
                 return true;
 
             case 'forget':
@@ -369,10 +369,10 @@ final class GuestHandler
                     self::send($qid, L('هنوز چیزی ازت تو حافظه‌م نیست 🤷', 'I don\'t have anything stored about you yet 🤷'));
                     return true;
                 }
-                self::send($qid, L("🧹 <b>پاک کردن حافظه</b>\n\n", "🧹 <b>Clear memory</b>\n\n")
-                    . L("الان <b>", "I currently remember <b>") . fa((string) $count) . L(" مورد</b> درباره‌ات یادمه؛\n", " items</b> about you;\n")
+                self::send($qid, card(L("🧹 پاک کردن حافظه", "🧹 Clear memory"),
+                      L("الان <b>", "I currently remember <b>") . fa((string) $count) . L(" مورد</b> درباره‌ات یادمه؛\n", " items</b> about you;\n")
                     . L("اگه پاکشون کنم، از اول باهم آشنا می‌شیم.\n\n", "If I clear them, we'll get to know each other from scratch.\n\n")
-                    . L("⚠️ <i>این کار برگشت نداره.</i> مطمئنی؟", "⚠️ <i>This can't be undone.</i> Are you sure?"), ikb([[
+                    . L("⚠️ <i>این کار برگشت نداره.</i> مطمئنی؟", "⚠️ <i>This can't be undone.</i> Are you sure?")), ikb([[
                     btn(L('🗑 آره، پاک کن', '🗑 Yes, clear it'), 'mem:' . $uid . ':y', 'danger'),
                     btn(L('↩️ نه، بمونه', '↩️ No, keep it'), 'mem:' . $uid . ':n', 'success'),
                 ]]));

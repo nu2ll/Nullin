@@ -188,11 +188,11 @@ final class UnitConvert
     {
         $head = '<b>' . self::CATS[$s['cat']][0] . L(' تبدیل واحد', ' Unit converter') . "</b>\n\n";
         if ($s['pick'] !== null) {
-            return $head . ($s['pick'] === 'from' ? L('واحد مبدأ رو انتخاب کن 👇', 'Pick the source unit 👇') : L('واحد مقصد رو انتخاب کن 👇', 'Pick the target unit 👇'));
+            return titled($head . ($s['pick'] === 'from' ? L('واحد مبدأ رو انتخاب کن 👇', 'Pick the source unit 👇') : L('واحد مقصد رو انتخاب کن 👇', 'Pick the target unit 👇')));
         }
         $res = self::convert((float) $s['expr'], $s['cat'], $s['from'], $s['to']);
-        return $head . self::amount((string) $s['expr'], $s['cat'], $s['from'])
-            . "\n= <b>" . self::amount(self::num($res), $s['cat'], $s['to']) . '</b>';
+        return titled($head . self::amount((string) $s['expr'], $s['cat'], $s['from'])
+            . "\n= <b>" . self::amount(self::num($res), $s['cat'], $s['to']) . '</b>');
     }
 
     public static function keyboard(array $s): array

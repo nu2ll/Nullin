@@ -115,6 +115,11 @@ final class GameKit
     /** True while handling a game that lives in a normal chat message (started with /games). */
     public static bool $chat = false;
 
+    public static function edit(string $imid, string $text, mixed ...$rest): ?array
+    {
+        return Rich::editInline($imid, titled($text), ...$rest);
+    }
+
     public static function modeKeyboard(string $prefix, ?string $pvpLabel = null): array
     {
         $pvpLabel ??= L('👥 دو نفره', '👥 Two players');

@@ -18,7 +18,7 @@ final class Rps
 
     public static function intro(): string
     {
-        return L("<b>✊ سنگ کاغذ قیچی</b>\n\nبهترین از ۳ دور!\n\nحالت بازی رو انتخاب کن:", "<b>✊ Rock Paper Scissors</b>\n\nBest of 3 rounds!\n\nPick a game mode:");
+        return titled(L("<b>✊ سنگ کاغذ قیچی</b>\n\nبهترین از ۳ دور!\n\nحالت بازی رو انتخاب کن:", "<b>✊ Rock Paper Scissors</b>\n\nBest of 3 rounds!\n\nPick a game mode:"));
     }
 
     public static function modeKeyboard(): array
@@ -80,16 +80,16 @@ final class Rps
                     $s['p2'] = ['id' => 0, 'name' => L('🤖 نالین', '🤖 Nullin')];
                 }
                 GameKit::save($imid, $s);
-                Rich::editInline($imid, self::header($s) . L("دور ۱ از ۳\n👇 انتخابت رو بزن:", "Round 1 of 3\n👇 Make your pick:"), self::choiceKeyboard($s['mode'] === 'pvp'));
+                GameKit::edit($imid, self::header($s) . L("دور ۱ از ۳\n👇 انتخابت رو بزن:", "Round 1 of 3\n👇 Make your pick:"), self::choiceKeyboard($s['mode'] === 'pvp'));
             },
             function () use (&$s, $imid, $tg) {
                 $s = GameKit::fresh(self::P, $s['p1']);
                 GameKit::save($imid, $s);
-                Rich::editInline($imid, self::intro(), self::modeKeyboard());
+                GameKit::edit($imid, self::intro(), self::modeKeyboard());
             },
             function (string $by) use (&$s, $imid, $tg) {
                 GameKit::save($imid, $s);
-                Rich::editInline($imid, self::header($s) . L("✖️ بازی توسط {$by} لغو شد.", "✖️ Game cancelled by {$by}."), GameKit::replayKeyboard(self::P));
+                GameKit::edit($imid, self::header($s) . L("✖️ بازی توسط {$by} لغو شد.", "✖️ Game cancelled by {$by}."), GameKit::replayKeyboard(self::P));
             }
         );
         if ($handled) {
@@ -118,7 +118,7 @@ final class Rps
             }
             $s['picks'] = [$pick, null];
             GameKit::save($imid, $s);
-            Rich::editInline($imid, self::header($s) . L('دور ' . fa($s['round']) . " از ۳\n", 'Round ' . $s['round'] . " of 3\n") . self::thinking() . "\n\n" . self::scoreLine($s), ikb([GameKit::cancelRow(self::P)]));
+            GameKit::edit($imid, self::header($s) . L('دور ' . fa($s['round']) . " از ۳\n", 'Round ' . $s['round'] . " of 3\n") . self::thinking() . "\n\n" . self::scoreLine($s), ikb([GameKit::cancelRow(self::P)]));
             $tg->answer($cq);
             usleep(random_int(self::BOT_THINK[0], self::BOT_THINK[1]) * 1000);
             $s = GameKit::load($imid);
@@ -142,7 +142,7 @@ final class Rps
             if ($s['picks'][0] === null || $s['picks'][1] === null) {
                 GameKit::save($imid, $s);
                 $who = $s['picks'][0] !== null ? GameKit::name($s['p1']) : GameKit::name($s['p2']);
-                Rich::editInline($imid, self::header($s) . L('دور ' . fa($s['round']) . " از ۳\n✅ {$who} انتخاب کرد؛\nمنتظر نفر بعدی... 🤫\n\n", 'Round ' . $s['round'] . " of 3\n✅ {$who} has picked;\nwaiting for the other player... 🤫\n\n") . self::scoreLine($s), self::choiceKeyboard(true));
+                GameKit::edit($imid, self::header($s) . L('دور ' . fa($s['round']) . " از ۳\n✅ {$who} انتخاب کرد؛\nمنتظر نفر بعدی... 🤫\n\n", 'Round ' . $s['round'] . " of 3\n✅ {$who} has picked;\nwaiting for the other player... 🤫\n\n") . self::scoreLine($s), self::choiceKeyboard(true));
                 $tg->answer($cq, L('✅ ثبت شد (مخفیه)', '✅ Locked in (it’s hidden)'));
                 return;
             }
@@ -166,12 +166,12 @@ final class Rps
             [$x, $y]     = $s['score'];
             $final       = $x === $y ? L('🤝 <b>کل مسابقه مساوی شد!</b>', '🤝 <b>The whole match is a draw!</b>') : L('🏆 <b>قهرمان: ', '🏆 <b>Champion: ') . GameKit::name($x > $y ? $s['p1'] : $s['p2']) . '</b>';
             GameKit::save($imid, $s);
-            Rich::editInline($imid, $body . "\n" . divider() . "\n" . $final, GameKit::replayKeyboard(self::P));
+            GameKit::edit($imid, $body . "\n" . divider() . "\n" . $final, GameKit::replayKeyboard(self::P));
         } else {
             $s['round']++;
             $s['picks'] = [null, null];
             GameKit::save($imid, $s);
-            Rich::editInline($imid, $body . "\n\n" . L('👇 دور ' . fa($s['round']) . ':', '👇 Round ' . $s['round'] . ':'), self::choiceKeyboard($s['mode'] === 'pvp'));
+            GameKit::edit($imid, $body . "\n\n" . L('👇 دور ' . fa($s['round']) . ':', '👇 Round ' . $s['round'] . ':'), self::choiceKeyboard($s['mode'] === 'pvp'));
         }
         if (!$answered) {
             $tg->answer($cq);

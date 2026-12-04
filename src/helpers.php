@@ -157,7 +157,30 @@ function divider(): string
     return '━━━━━━━━━━━━';
 }
 
+function cardBlock(string $title, string $body): string
+{
+    $body = trim($body, "\n");
+    return '<aside><b>' . $title . '</b></aside>' . ($body !== '' ? '<blockquote>' . str_replace("\n", '<br>', $body) . '</blockquote>' : '');
+}
+
 function card(string $title, string $body): string
 {
-    return Rich::RAW . '<aside><b>' . $title . '</b></aside><blockquote>' . str_replace("\n", '<br>', trim($body, "\n")) . '</blockquote>';
+    return Rich::RAW . cardBlock($title, $body);
+}
+
+function titled(string $text, bool $multi = false): string
+{
+    if (str_starts_with($text, Rich::RAW)) {
+        return $text;
+    }
+    $text = trim(preg_replace('/\n{3,}/', "\n\n", preg_replace('/^' . preg_quote(divider(), '/') . '$/mu', '', $text) ?? $text) ?? $text, "\n");
+    $out  = '';
+    foreach ($multi ? (preg_split('/\n\n(?=<b>[^<\n]+<\/b>(?:\n|$))/u', $text) ?: [$text]) : [$text] as $part) {
+        if (preg_match('/^\s*<b>([^<\n]+)<\/b>([^\n]*)(?:\n(.*))?$/su', $part, $m)) {
+            $out .= cardBlock($m[1] . rtrim($m[2]), $m[3] ?? '');
+        } else {
+            $out .= '<p>' . str_replace("\n", '<br>', $part) . '</p>';
+        }
+    }
+    return Rich::RAW . $out;
 }
