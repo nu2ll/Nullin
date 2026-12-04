@@ -51,7 +51,7 @@ final class Giveaway
         if (preg_match('/^gw_(-?\d+)$/', $arg, $m)) {
             $t = self::checkTarget($uid, (int) $m[1]);
             if (isset($t['error'])) {
-                Rich::sendHtml($chat, $t['error']);
+                Rich::sendHtml($chat, card(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), $t['error']));
                 return;
             }
             self::askPrize($chat, $uid, $t);
@@ -250,12 +250,12 @@ final class Giveaway
     {
         $tg = App::tg();
         if (!empty($msg['sender_chat'])) {
-            Rich::notice($msg, L("🕶 ناشناس پیام دادی و نمی‌شناسمت!\nبیا پیوی ربات و /giveaway بزن،\nبعد این گروه رو انتخاب کن.", "🕶 You’re posting anonymously and I can’t tell who you are!\nCome to the bot’s private chat and send /giveaway,\nthen choose this group."));
+            Rich::notice($msg, card(L('🎁 قرعه‌کشی', '🎁 Giveaway'), L("🕶 ناشناس پیام دادی و نمی‌شناسمت!\nبیا پیوی ربات و /giveaway بزن،\nبعد این گروه رو انتخاب کن.", "🕶 You’re posting anonymously and I can’t tell who you are!\nCome to the bot’s private chat and send /giveaway,\nthen choose this group.")));
             return;
         }
         $st = self::status($msg['chat']['id'], (int) $msg['from']['id']);
         if (!in_array($st, ['creator', 'administrator'], true)) {
-            Rich::notice($msg, L('🙅 فقط ادمین‌های گروه می‌تونن قرعه‌کشی بسازن.', '🙅 Only group admins can create giveaways.'));
+            Rich::notice($msg, card(L('🎁 قرعه‌کشی', '🎁 Giveaway'), L('🙅 فقط ادمین‌های گروه می‌تونن قرعه‌کشی بسازن.', '🙅 Only group admins can create giveaways.')));
             return;
         }
         $bot = App::botUsername();
@@ -304,7 +304,7 @@ final class Giveaway
             }
             $t = self::checkTarget($uid, $target);
             if (isset($t['error'])) {
-                $w['m'] = self::resend($chat, (int) ($w['m'] ?? 0), $t['error'], self::cancelKeyboard());
+                $w['m'] = self::resend($chat, (int) ($w['m'] ?? 0), card(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), $t['error']), self::cancelKeyboard());
                 Store::set('gw_wiz', (string) $uid, $w);
                 return true;
             }
@@ -312,18 +312,25 @@ final class Giveaway
             return true;
         }
 
+        if (in_array($w['step'], ['prize', 'winners'], true) && !empty($msg['message_id']) && ($text === '' || $text[0] !== '/')) {
+            $tg->call('deleteMessage', ['chat_id' => $chat, 'message_id' => (int) $msg['message_id']], 8);
+        }
+
         if ($w['step'] === 'prize') {
             if ($text === '' || $text[0] === '/') {
-                self::put($chat, (int) ($w['m'] ?? 0), L('✍️ جایزه رو به صورت متن بنویس.', '✍️ Write the prize as text.'));
+                self::put($chat, (int) ($w['m'] ?? 0), card(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), L('✍️ جایزه رو به صورت متن بنویس.', '✍️ Write the prize as text.')));
                 return true;
             }
             if (mb_strlen($text) > 200) {
-                self::put($chat, (int) ($w['m'] ?? 0), L('✂️ یه‌کم کوتاه‌ترش کن (حداکثر ۲۰۰ کاراکتر).', '✂️ Make it a bit shorter (200 characters max).'));
+                self::put($chat, (int) ($w['m'] ?? 0), card(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), L('✂️ یه‌کم کوتاه‌ترش کن (حداکثر ۲۰۰ کاراکتر).', '✂️ Make it a bit shorter (200 characters max).')));
                 return true;
             }
             $w['g']['prize'] = $text;
             $w['step']       = 'winners';
-            $r = Rich::send($chat, L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($text) . L("</b>\n\n👑 <b>چند نفر برنده بشن؟</b>\nاز دکمه‌ها انتخاب کن یا یه عدد (تا ", "</b>\n\n👑 <b>How many winners?</b>\nChoose with the buttons or send a number (up to ") . fa(self::MAX_WIN) . L(') بفرست.', ').'), self::winnersKeyboard());
+            $r = Rich::send($chat, card(
+                L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'),
+                L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($text) . L("</b>\n\n👑 <b>چند نفر برنده بشن؟</b>\nاز دکمه‌ها انتخاب کن یا یه عدد (تا ", "</b>\n\n👑 <b>How many winners?</b>\nChoose with the buttons or send a number (up to ") . fa(self::MAX_WIN) . L(') بفرست.', ').')
+            ), self::winnersKeyboard());
             $w['m'] = (int) ($r['result']['message_id'] ?? 0);
             Store::set('gw_wiz', (string) $uid, $w);
             return true;
@@ -332,7 +339,7 @@ final class Giveaway
         if ($w['step'] === 'winners') {
             $n = (int) en($text);
             if (!preg_match('/^\d{1,3}$/', en($text)) || $n < 1 || $n > self::MAX_WIN) {
-                self::put($chat, (int) ($w['m'] ?? 0), L('🔢 یه عدد بین ۱ تا ' . fa(self::MAX_WIN) . ' بفرست یا از دکمه‌ها انتخاب کن.', '🔢 Send a number between 1 and ' . self::MAX_WIN . ' or choose with the buttons.'), self::winnersKeyboard());
+                self::put($chat, (int) ($w['m'] ?? 0), card(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), L('🔢 یه عدد بین ۱ تا ' . fa(self::MAX_WIN) . ' بفرست یا از دکمه‌ها انتخاب کن.', '🔢 Send a number between 1 and ' . self::MAX_WIN . ' or choose with the buttons.')), self::winnersKeyboard());
                 return true;
             }
             self::setWinners($uid, $chat, (int) ($w['m'] ?? 0), $n);
@@ -409,9 +416,16 @@ final class Giveaway
                 }
             }
         }
-        $r = App::tg()->send($chat, ($t['type'] === 'channel' ? '📢' : '👥') . L(' مقصد: <b>', ' Destination: <b>') . h($t['title']) . "</b>\n\n"
+        $z = App::tg()->send($chat, '👌', ['reply_markup' => ['remove_keyboard' => true]]);
+        if (!empty($z['result']['message_id'])) {
+            App::tg()->call('deleteMessage', ['chat_id' => $chat, 'message_id' => (int) $z['result']['message_id']], 8);
+        }
+        $r = Rich::send($chat, card(
+            L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'),
+            ($t['type'] === 'channel' ? '📢' : '👥') . L(' مقصد: <b>', ' Destination: <b>') . h($t['title']) . "</b>\n\n"
             . L("🏆 <b>جایزه چیه؟</b>\n", "🏆 <b>What’s the prize?</b>\n")
-            . L("بنویسش؛\nمثلاً: <code>۳ ماه تلگرام پریمیوم</code>", "Write it down;\nfor example: <code>3 months of Telegram Premium</code>"), ['reply_markup' => ['remove_keyboard' => true]]);
+            . L("بنویسش؛\nمثلاً: <code>۳ ماه تلگرام پریمیوم</code>", "Write it down;\nfor example: <code>3 months of Telegram Premium</code>")
+        ));
         Store::set('gw_wiz', (string) $uid, ['step' => 'prize', 'g' => ['chat' => $t], 'c' => (int) ($old['c'] ?? 0), 'm' => (int) ($r['result']['message_id'] ?? 0)]);
     }
 
@@ -447,7 +461,7 @@ final class Giveaway
         }
         $w['g']['winners'] = $n;
         $w['step']         = 'time';
-        $text = L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($w['g']['prize']) . L("</b>\n👑 برنده: <b>", "</b>\n👑 Winners: <b>") . fa($n) . L(" نفر</b>\n\n⏳ <b>قرعه کی کشیده بشه؟</b>", "</b>\n\n⏳ <b>When should the draw happen?</b>");
+        $text = card(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), L('🏆 جایزه: <b>', '🏆 Prize: <b>') . h($w['g']['prize']) . L("</b>\n👑 برنده: <b>", "</b>\n👑 Winners: <b>") . fa($n) . L(" نفر</b>\n\n⏳ <b>قرعه کی کشیده بشه؟</b>", "</b>\n\n⏳ <b>When should the draw happen?</b>"));
         $w['m'] = self::put($chat, $mid, $text, self::timeKeyboard());
         Store::set('gw_wiz', (string) $uid, $w);
     }
@@ -592,7 +606,7 @@ final class Giveaway
                 self::dropKeyboard($chat, $w);
                 $r = $tg->call('deleteMessage', ['chat_id' => $chat, 'message_id' => $mid], 8);
                 if (empty($r['ok'])) {
-                    Rich::editMsg($chat, $mid, L('👌 ساخت قرعه‌کشی لغو شد.', '👌 Giveaway creation cancelled.'));
+                    Rich::editMsg($chat, $mid, card(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), L('👌 ساخت قرعه‌کشی لغو شد.', '👌 Giveaway creation cancelled.')));
                 }
             }
             $tg->answer($cq, L('👌 ساخت قرعه‌کشی لغو شد', '👌 Giveaway creation cancelled'));
@@ -855,12 +869,17 @@ final class Giveaway
         $inline = !empty($g['imid']);
         self::editPublic($g, self::resultText($g), $inline ? self::inlineKeyboard($g) : null);
         if ($won && !$inline) {
-            Rich::send($g['chat'], L("🎊 <b>برنده‌های قرعه‌کشی «" . h($g['prize']) . "»</b>\n\n", "🎊 <b>Winners of the “" . h($g['prize']) . "” giveaway</b>\n\n") . self::winnerList($won) . L("\n\nتبریک! 🥳", "\n\nCongratulations! 🥳"), null, (int) $g['msg']);
+            Rich::send($g['chat'], card(
+                L('🎊 برنده‌های قرعه‌کشی «' . h($g['prize']) . '»', '🎊 Winners of the “' . h($g['prize']) . '” giveaway'),
+                self::winnerList($won) . L("\n\nتبریک! 🥳", "\n\nCongratulations! 🥳")
+            ), null, (int) $g['msg']);
         }
         if ($won) {
             foreach ($won as $p) {
-                Rich::sendHtml($p['uid'], L("🎉 <b>تبریک!</b>\n\nتو قرعه‌کشی «" . h($g['prize']) . '»' . ($inline ? '' : ' تو <b>' . h($g['title']) . '</b>') . " برنده شدی 🥳\nمنتظر پیام برگزارکننده باش.",
-                        "🎉 <b>Congratulations!</b>\n\nYou won the “" . h($g['prize']) . '” giveaway' . ($inline ? '' : ' in <b>' . h($g['title']) . '</b>') . " 🥳\nWait for a message from the organizer."));
+                Rich::sendHtml($p['uid'], card(
+                    L('🎉 تبریک!', '🎉 Congratulations!'),
+                    L('تو قرعه‌کشی «' . h($g['prize']) . '»' . ($inline ? '' : ' تو <b>' . h($g['title']) . '</b>') . "\nبرنده شدی 🥳\nمنتظر پیام برگزارکننده باش.", 'You won the “' . h($g['prize']) . '” giveaway' . ($inline ? '' : ' in <b>' . h($g['title']) . '</b>') . "\n🥳 Wait for a message from the organizer.")
+                ));
             }
         }
         [$mc, $mm] = $g['mgr'] + [0, 0];
