@@ -326,11 +326,11 @@ final class Currency
             }
         }
 
-        $lines = [];
+        $tr = '';
         foreach ($rows as $row) {
-            $lines[] = h($row[0]) . ': <b>' . h($row[1]) . '</b> · ' . h($row[2]);
+            $tr .= '<tr><td>' . h($row[0]) . '</td><td align="center"><b>' . h($row[1]) . '</b></td><td align="center">' . h($row[2]) . '</td></tr>';
         }
-        return card($head, $stamp . "\n\n<b>" . h($title) . "</b>\n" . implode("\n", $lines) . "\n\n<i>" . self::sourceNote() . '</i>');
+        return Rich::RAW . '<aside><b>' . $head . '</b></aside><p>' . $stamp . '</p><p><b>' . h($title) . '</b></p><table bordered>' . $tr . '</table><p><i>' . self::sourceNote() . '</i></p>';
     }
 
     public static function keyboard(string $view = 'fiat'): array
