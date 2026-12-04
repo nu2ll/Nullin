@@ -2,6 +2,8 @@
 
 final class Rich
 {
+    public const RAW = '<!--raw-->';
+
     private static array $sent = [];
 
     public static function was(int $chatId, int $mid): bool
@@ -171,7 +173,11 @@ final class Rich
     private static function payload(string $html, ?array $kb, ?string $img, ?bool $rtl = null): array
     {
         $rtl ??= Lang::is('fa');
-        $body = '<p>' . str_replace("\n", '<br>', $html) . '</p>' . self::buttonsHtml($kb);
+        if (str_starts_with($html, self::RAW)) {
+            $body = substr($html, strlen(self::RAW)) . self::buttonsHtml($kb);
+        } else {
+            $body = '<p>' . str_replace("\n", '<br>', $html) . '</p>' . self::buttonsHtml($kb);
+        }
         if ($img !== null && preg_match('#^(?:https://|[A-Za-z0-9_-]{20,}$)#', $img)) {
             return ['html' => '<img src="tg://photo?id=thumb"/>' . $body] + ($rtl ? ['is_rtl' => true] : []) + ['media' => [['id' => 'thumb', 'media' => ['type' => 'photo', 'media' => $img]]]];
         }
@@ -214,8 +220,7 @@ final class Rich
         return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => ['html' => $html, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : [])], 30);
     }
 
-    /** Inline/guest: پیام ریچ با پلیر موزیک (file_id) + کپشن. */
-    public static function editInlineAudio(string $inlineId, string $html, string $fileId): ?array
+        public static function editInlineAudio(string $inlineId, string $html, string $fileId): ?array
     {
         return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => [
             'html'  => '<figure><audio src="tg://audio?id=a"></audio>' . ($html !== '' ? '<figcaption>' . $html . '</figcaption>' : '') . '</figure>',

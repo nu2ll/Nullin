@@ -89,15 +89,36 @@ final class Ui
 
     public static function startText(array $from): string
     {
-        $bot = App::botUsername();
-        return L("سلام ", "Hi ") . safeName($from) . " 👋\n"
-            . L("من <b>نالین</b> ام؛\n", "I'm <b>Nullin</b>;\n")
-            . L("یه ربات اینلاین و همه‌کاره با هوش مصنوعی 👾\n\n", "an inline, do-it-all bot powered by AI 👾\n\n")
-            . L("✨ تو <b>هر چتی</b> بنویس\n", "✨ In <b>any chat</b> just type\n")
-            . "<code>@{$bot}</code>\n"
-            . L("و از منو انتخاب کن،\n", "and pick from the menu,\n")
-            . L("یا همین‌جا مستقیم باهام حرف بزن؛\n\n", "or talk to me right here;\n\n")
-            . L("🚀 دکمه‌ی پایین رو بزن و ببین چه کارایی ازم برمیاد!", "🚀 Tap the button below and see what I can do!");
+        $bot   = App::botUsername();
+        $links = [];
+        foreach ((array) App::cfg('required_chats', []) as $c) {
+            $url = (string) ($c['url'] ?? '');
+            if (preg_match('#^https://#', $url) && !isset($links[$url])) {
+                $links[$url] = '<a href="' . h($url) . '">' . h((string) ($c['title'] ?? $url)) . '</a>';
+            }
+        }
+        $ch = (string) App::cfg('channel_url', '');
+        if (preg_match('#^https://#', $ch) && !isset($links[$ch])) {
+            $links[$ch] = '<a href="' . h($ch) . '">' . L('کانال نالین', 'Nullin channel') . '</a>';
+        }
+        $html = Rich::RAW
+            . '<h3>' . L('سلام ', 'Hi ') . safeName($from) . L(' 👋 من نالین‌ام', " 👋 I'm Nullin") . '</h3>'
+            . '<aside>𝓝𝓾𝓵𝓵𝓲𝓷 👾<br>' . L('اسمم <code>null</code>‌ـه، ولی دستم پره 😉', 'My name is <code>null</code>, but my hands are full 😉') . '</aside>'
+            . '<blockquote>' . L('یه ربات اینلاین و همه‌کاره با هوش مصنوعی 👾', 'an inline, do-it-all bot powered by AI 👾') . '<br><br>'
+            . L('✨ تو <b>هر چتی</b> بنویس', '✨ In <b>any chat</b> just type') . '<br>'
+            . "<code>@{$bot}</code><br>"
+            . L('و از منو انتخاب کن،', 'and pick from the menu,') . '<br>'
+            . L('یا همین‌جا مستقیم باهام حرف بزن؛', 'or talk to me right here;') . '<br><br>'
+            . L('🚀 دکمه‌ی پایین رو بزن و ببین چه کارایی ازم برمیاد!', '🚀 Tap the button below and see what I can do!') . '</blockquote>'
+            . '<table bordered>'
+            . '<tr><td>' . L('👾 نام: ', '👾 Name: ') . '<b>' . L('نالین', 'Nullin') . '</b></td><td>' . L('🔖 نسخه: ', '🔖 Version: ') . '<code>' . h((string) App::cfg('bot_version', '3.0.0')) . '</code></td></tr>'
+            . '<tr><td>' . L('👨‍💻 سازنده: ', '👨‍💻 Creator: ') . '<b>' . h((string) App::cfg('creator_name', 'Arown')) . '</b></td><td>' . L('🌐 زبان: ', '🌐 Language: ') . '<b>FA / EN</b></td></tr>'
+            . '</table>';
+        if ($links) {
+            $html .= '<hr/><h4>' . L('📢 کانال و گروه‌های نالین', '📢 Nullin channels and groups') . '</h4>'
+                . '<p>' . implode(' ✦ ', $links) . '</p>';
+        }
+        return $html;
     }
 
     public static function sendMain(int|string $chatId, array $from): void
