@@ -214,6 +214,15 @@ final class Rich
         return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => ['html' => $html, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : [])], 30);
     }
 
+    /** Inline/guest: پیام ریچ با پلیر موزیک (file_id) + کپشن. */
+    public static function editInlineAudio(string $inlineId, string $html, string $fileId): ?array
+    {
+        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => [
+            'html'  => '<figure><audio src="tg://audio?id=a"></audio>' . ($html !== '' ? '<figcaption>' . $html . '</figcaption>' : '') . '</figure>',
+            'media' => [['id' => 'a', 'media' => ['type' => 'audio', 'media' => $fileId]]],
+        ] + (Lang::is('fa') ? ['is_rtl' => true] : []), ], 15);
+    }
+
     public static function editVideoMsg(int|string $chatId, int $mid, string $html, string $media, ?array $kb = null): ?array
     {
         return App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::videoPayload($html, $media, $kb)], 15);

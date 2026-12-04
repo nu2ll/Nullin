@@ -2308,6 +2308,20 @@ final class Downloader
         $ext     = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
         if ($fmt === 'mp3') {
+            $rr = $tg->sendRichFile($job['chat'], 'audio', $file, self::audioCaptionHtml($job), $job['reply_to'] ? (int) $job['reply_to'] : null, null, [
+                'title'     => mb_substr($job['title'], 0, 64),
+                'performer' => $job['uploader'] !== '' ? mb_substr($job['uploader'], 0, 64) : null,
+                'duration'  => $job['duration'] ?: null,
+            ]);
+            if ($rr !== null) {
+                $rid = Telegram::richFileIds($rr)[0] ?? ($rr['result']['audio']['file_id'] ?? null);
+                if ($rid) {
+                    return ['type' => 'audio', 'file_id' => $rid, 'msg' => (int) ($rr['result']['message_id'] ?? 0)];
+                }
+                if (!empty($rr['result']['message_id'])) {
+                    $tg->call('deleteMessage', ['chat_id' => $job['chat'], 'message_id' => (int) $rr['result']['message_id']], 8);
+                }
+            }
             $r = $tg->call('sendAudio', [
                 'chat_id'          => $job['chat'],
                 'audio'            => new CURLFile($file, $ext === 'mp3' ? 'audio/mpeg' : 'audio/mp4', self::fileName($job, $ext)),
@@ -2502,10 +2516,16 @@ final class Downloader
         }
         $r = $c['type'] === 'video'
             ? Rich::editInlineVideo((string) $job['imid'], self::caption($job, true), (string) $c['file_id'])
-            : App::tg()->call('editMessageMedia', [
+            : null;
+        if ($c['type'] === 'audio') {
+            $r = Rich::editInlineAudio((string) $job['imid'], self::audioCaptionHtml($job), (string) $c['file_id']);
+        }
+        if (empty($r['ok']) && $c['type'] !== 'video') {
+            $r = App::tg()->call('editMessageMedia', [
                 'inline_message_id' => $job['imid'],
                 'media'             => ['type' => $c['type'], 'media' => $c['file_id'], 'caption' => self::caption($job), 'parse_mode' => 'HTML'],
             ], 30);
+        }
         if ($fwd > 0) {
             App::tg()->call('deleteMessage', ['chat_id' => $job['chat'], 'message_id' => $fwd], 8);
         }
@@ -2530,6 +2550,12 @@ final class Downloader
         if ($c['type'] === 'video') {
             $r = Rich::sendVideo($job['chat'], self::caption($job, true), (string) $c['file_id'], $job['reply_to'] ? (int) $job['reply_to'] : null);
             return !empty($r['ok']);
+        }
+        if ($c['type'] === 'audio') {
+            $r = App::tg()->sendRichFile($job['chat'], 'audio', (string) $c['file_id'], self::audioCaptionHtml($job), $job['reply_to'] ? (int) $job['reply_to'] : null);
+            if ($r !== null) {
+                return true;
+            }
         }
         $r = App::tg()->call($method, [
             'chat_id'          => $job['chat'],
@@ -2800,6 +2826,12 @@ final class Downloader
             ? $d . '🔗 <a href="' . h((string) $job['url']) . '">' . h(preg_replace('/^www\./', '', (string) parse_url((string) $job['url'], PHP_URL_HOST))) . "</a>\n"
             : '';
         return $head . "\n" . $src . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>";
+    }
+
+    /** کپشن موزیک برای ریچ‌مسیج (HTML با <br>، آیکون 🎵 به‌جای 🎬). */
+    private static function audioCaptionHtml(array $job): string
+    {
+        return str_replace("\n", '<br>', preg_replace('/🎬/u', '🎵', self::caption($job), 1) ?? self::caption($job));
     }
 
     private static function fileName(array $job, string $ext): string
