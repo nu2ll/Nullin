@@ -734,14 +734,17 @@ final class Ui
     public static function aboutText(): string
     {
         $c = App::cfg('creator_name', 'Arown');
-        $v = App::cfg('bot_version', '3.0.0');
-        return L("<b>ℹ️ درباره‌ی نالین</b>\n\n", "<b>ℹ️ About Nullin</b>\n\n")
-            . L("اسمم از <code>null</code> (یعنی «خالی») میاد، ولی دستم پره 😉\n", "My name comes from <code>null</code> (meaning \"empty\"), but my hands are full 😉\n")
-            . L("یه دستیار فارسیِ اینلاین\n", "An inline assistant\n")
-            . L("با هوش مصنوعی، ابزار و بازی؛\n", "with AI, tools and games;\n")
-            . L("تو هر چتی، بدون این‌که عضوش باشم.\n\n", "in any chat, without being a member.\n\n")
-            . L("👨‍💻 سازنده: <b>", "👨‍💻 Creator: <b>") . h($c) . "</b>\n"
-            . L("🔖 نسخه: <code>", "🔖 Version: <code>") . h($v) . "</code>";
+        $v = App::cfg('bot_version', '1.0.0.0');
+        return Rich::RAW
+            . '<aside><b>' . L('ℹ️ درباره‌ی نالین', 'ℹ️ About Nullin') . '</b></aside>'
+            . '<blockquote>' . L('اسمم از <code>null</code> (یعنی «خالی») میاد، ولی دستم پره 😉', 'My name comes from <code>null</code> (meaning "empty"), but my hands are full 😉') . '<br>'
+            . L('یه دستیار فارسیِ اینلاین', 'An inline assistant') . '<br>'
+            . L('با هوش مصنوعی، ابزار و بازی؛', 'with AI, tools and games;') . '<br>'
+            . L('تو هر چتی، بدون این‌که عضوش باشم.', 'in any chat, without being a member.') . '</blockquote>'
+            . '<table bordered><tr>'
+            . '<td align="center">' . L('👨‍💻 سازنده: ', '👨‍💻 Creator: ') . '<b>' . h((string) $c) . '</b></td>'
+            . '<td align="center">' . L('🔖 نسخه: ', '🔖 Version: ') . '<code>' . h((string) $v) . '</code></td>'
+            . '</tr></table>';
     }
 
     public static function aboutKeyboard(bool $withBack): array
