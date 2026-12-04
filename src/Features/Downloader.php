@@ -1777,7 +1777,7 @@ final class Downloader
      * Guest/inline: all items as ONE swipeable slideshow inside the guest message itself (items: [kind, file, ?file_id, ?bigMt]).
      * A single item becomes a plain photo/video; several items are always a slideshow (no single-item fallback).
      */
-    public static function slideshowInline(string $imid, int|string $store, array $items, string $cap, ?array $job = null, string $dir = ''): bool
+    public static function slideshowInline(string $imid, int|string $store, array $items, string $cap, ?array $job = null, string $dir = '', ?array $kb = null): bool
     {
         $tg    = App::tg();
         $html  = '';
@@ -1809,7 +1809,7 @@ final class Downloader
             if (count($media) < 2) {
                 return false;
             }
-            $body = '<tg-slideshow>' . $html . '</tg-slideshow>' . ($cap !== '' ? '<p>' . str_replace("\n", '<br>', $cap) . '</p>' : '');
+            $body = '<tg-slideshow>' . $html . '</tg-slideshow>' . ($cap !== '' ? '<p>' . str_replace("\n", '<br>', $cap) . '</p>' : '') . Rich::buttonsHtml($kb);
             $r    = Rich::editInlineSlideshow($imid, $body, $media);
             if (empty($r['ok'])) {
                 logWarn('dl', 'guest slideshow (' . count($media) . ' items) refused: ' . mb_substr((string) ($r['description'] ?? 'no response'), 0, 200));
@@ -1817,7 +1817,7 @@ final class Downloader
             return !empty($r['ok']);
         }
         [$kind, $id] = $first;
-        $r = $kind === 'video' ? Rich::editInlineVideo($imid, $cap, $id) : Rich::editInlinePhoto($imid, $cap, $id, null, false);
+        $r = $kind === 'video' ? Rich::editInlineVideo($imid, $cap, $id, $kb) : Rich::editInlinePhoto($imid, $cap, $id, $kb, false);
         return !empty($r['ok']);
     }
 

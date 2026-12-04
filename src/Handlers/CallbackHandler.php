@@ -180,7 +180,7 @@ final class CallbackHandler
                 $tg->alert($cq, L("⏳ هنوز عضو نشدی!\nاول عضو شو بعد دکمه رو بزن.", "⏳ You haven't joined yet!\nJoin first, then tap the button."));
                 return;
             }
-            Rich::editInline($imid, L("✅ <b>عضو شدی!</b>\n\nحالا دوباره نالین رو صدا بزن 😉", "✅ <b>You're in!</b>\n\nNow call Nullin again 😉"), null);
+            Rich::editInline($imid, titled(L("<b>✅ عضو شدی!</b>\n\nحالا دوباره نالین رو صدا بزن 😉", "<b>✅ You're in!</b>\n\nNow call Nullin again 😉")), null);
             $tg->answer($cq, L('✅ خوش اومدی!', '✅ Welcome!'));
             return;
         }

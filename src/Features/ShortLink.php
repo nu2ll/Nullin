@@ -36,8 +36,8 @@ final class ShortLink
 
     public static function text(string $short, string $url): string
     {
-        return L("🔗 <b>لینک کوتاه</b>\n\n<code>", "🔗 <b>Short link</b>\n\n<code>") . h($short) . "</code>\n\n"
-            . L('🔸 لینک اصلی: ', '🔸 Original link: ') . h(mb_strlen($url) > 90 ? mb_substr($url, 0, 90) . '…' : $url);
+        return titled(L("<b>🔗 لینک کوتاه</b>\n\n<code>", "<b>🔗 Short link</b>\n\n<code>") . h($short) . "</code>\n\n"
+            . L('🔸 لینک اصلی: ', '🔸 Original link: ') . h(mb_strlen($url) > 90 ? mb_substr($url, 0, 90) . '…' : $url));
     }
 
     public static function keyboard(string $short): array

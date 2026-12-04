@@ -427,15 +427,15 @@ final class MessageHandler
                 foreach (Users::topEvents(1, 8) as $e) {
                     $top .= "\n• <code>" . h($e['event']) . '</code>: ' . $n($e['hits']);
                 }
-                Rich::replyTo($msg, L("📊 <b>آمار نالین</b>\n\n", "📊 <b>Nullin stats</b>\n\n")
+                Rich::replyTo($msg, titled(L("<b>📊 آمار نالین</b>\n\n", "<b>📊 Nullin stats</b>\n\n")
                     . L('👥 کل کاربرها: ', '👥 Total users: ') . $n($u['total'] ?? 0) . "\n"
                     . L('🆕 جدید امروز: ', '🆕 New today: ') . $n($u['new_today'] ?? 0) . "\n"
                     . L('🔥 فعال ۲۴ ساعت: ', '🔥 Active 24h: ') . $n($u['day'] ?? 0) . L(' · ۷ روز: ', ' · 7 days: ') . $n($u['week'] ?? 0) . "\n"
                     . L('📬 قابل پیام: ', '📬 Reachable: ') . $n($u['reachable'] ?? 0) . L(' · 💎 پریمیوم: ', ' · 💎 Premium: ') . $n($u['premium'] ?? 0) . "\n"
                     . L('🎮 بازی‌های ذخیره‌شده: ', '🎮 Saved games: ') . $n(Store::count('games'))
-                    . ($top !== '' ? L("\n\n<b>⭐ پرکاربردهای امروز:</b>{$top}", "\n\n<b>⭐ Most used today:</b>{$top}") : '')
+                    . ($top !== '' ? L("\n\n<b>⭐ پرکاربردهای امروز</b>{$top}", "\n\n<b>⭐ Most used today</b>{$top}") : '')
                     . L("\n\n🗄 دیتابیس: <code>", "\n\n🗄 Database: <code>") . (Db::driver() === 'sqlite' ? 'Nullini.db' : 'PostgreSQL') . '</code>'
-                    . L("\n💾 آخرین بکاپ: ", "\n💾 Last backup: ") . (($at = Backup::lastPushAt()) ? Jalali::numericDate($at) . ' ' . Jalali::time($at) : (Backup::enabled() ? L('هنوز نه', 'not yet') : L('خاموش', 'off'))));
+                    . L("\n💾 آخرین بکاپ: ", "\n💾 Last backup: ") . (($at = Backup::lastPushAt()) ? Jalali::numericDate($at) . ' ' . Jalali::time($at) : (Backup::enabled() ? L('هنوز نه', 'not yet') : L('خاموش', 'off'))), true));
                 return true;
 
             case 'ai':
@@ -483,7 +483,7 @@ final class MessageHandler
                 if ($cmd === 'banned') {
                     $ids = Ban::all();
                     Rich::replyTo($msg, $ids
-                        ? L('⛔ <b>بن‌شده‌ها (', '⛔ <b>Banned (') . fa(count($ids)) . "):</b>\n" . implode("\n", array_map(static fn($i) => '• <code>' . $i . '</code>', array_slice($ids, 0, 50)))
+                        ? titled(L('<b>⛔ بن‌شده‌ها (', '<b>⛔ Banned (') . fa(count($ids)) . ")</b>\n" . implode("\n", array_map(static fn($i) => '• <code>' . $i . '</code>', array_slice($ids, 0, 50))))
                         : L('هیچ‌کس بن نیست 👌', 'Nobody is banned 👌'));
                     return true;
                 }

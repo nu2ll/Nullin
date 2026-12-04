@@ -694,15 +694,15 @@ final class AI
             $cool[] = "<b>{$label}:</b>\n" . implode("\n", array_map(static fn($m) => "▫️ \u{2066}" . h($m) . "\u{2069}", array_keys($models)));
         }
         $ready = count($all) - count($coolGemini);
-        return L("🎛 <b>مدل فعال (روی همه‌ی بخش‌ها):</b> ", "🎛 <b>Active model (all sections):</b> ") . bidi(h(AiPanel::label(self::route())))
-            . L("\n\n🧠 <b>مصرف امروز</b>\n", "\n\n🧠 <b>Today's usage</b>\n") . ($use ? implode("\n", $use) : L('— هنوز هیچی', '— nothing yet'))
-            . L("\n\n⏸ <b>در استراحت</b>\n", "\n\n⏸ <b>Cooling down</b>\n") . ($cool ? implode("\n\n", $cool) : L('— هیچ‌کدوم 👌', '— none 👌'))
-            . L("\n\n✅ آماده (Gemini): ", "\n\n✅ Ready (Gemini): ") . fa((string) max(0, $ready)) . L(' مدل', ' models')
+        return titled(L("<b>🎛 مدل فعال (روی همه‌ی بخش‌ها):</b> ", "<b>🎛 Active model (all sections):</b> ") . bidi(h(AiPanel::label(self::route())))
+            . L("\n\n<b>🧠 مصرف امروز</b>\n", "\n\n<b>🧠 Today's usage</b>\n") . ($use ? implode("\n", $use) : L('— هنوز هیچی', '— nothing yet'))
+            . L("\n\n<b>⏸ در استراحت</b>\n", "\n\n<b>⏸ Cooling down</b>\n") . ($cool ? implode("\n\n", $cool) : L('— هیچ‌کدوم 👌', '— none 👌'))
+            . L("\n\n<b>✅ آماده (Gemini): ", "\n\n<b>✅ Ready (Gemini): ") . fa((string) max(0, $ready)) . L(' مدل', ' models') . '</b>'
             . L("\n🔎 سرچ: ", "\n🔎 Search: ") . (self::searchOn() ? L('روشن', 'on') : L('خاموش', 'off'))
-            . L("\n\n🔑 <b>وضعیت کلیدها</b> (ریست: ", "\n\n🔑 <b>Key status</b> (reset: ") . Jalali::time(self::quotaResetAt()) . ")\n"
+            . L("\n\n<b>🔑 وضعیت کلیدها (ریست: ", "\n\n<b>🔑 Key status (reset: ") . Jalali::time(self::quotaResetAt()) . ")</b>\n"
             . self::keyReport('gemini', 'Gemini', self::keys(), $all) . "\n" . self::keyReport('groq', 'Groq', FreeAI::keys('groq'), array_map(static fn($e) => 'groq:' . $e['id'], FreeAI::models('groq')))
             . "\n" . self::keyReport('giphy', 'GIPHY', Gif::keys(), ['giphy'])
-            . "\n" . self::keyReport('screenshot', 'Microlink', Screenshot::keys(), ['screenshot']);
+            . "\n" . self::keyReport('screenshot', 'Microlink', Screenshot::keys(), ['screenshot']), true);
     }
 
     private const WHY_EN = [

@@ -771,7 +771,7 @@ final class Assistant
         } finally {
             $live->stop();
             if ($out !== null && $out !== '') {
-                $html = (string) ($rec['h'] ?? '') . h($out);
+                $html = titled((string) ($rec['h'] ?? '') . h($out));
                 if (!empty($rec['rc'])) {
                     AnswerButtons::editHtmlRich($chatId, $mid, $html);
                 } else {
@@ -921,12 +921,12 @@ final class Assistant
         $tg->action($msg['chat']['id'], 'typing');
         $out = AI::translateFast($source, $target !== '' ? $target : 'auto');
         if ($out) {
-            Rich::replyTo($msg, L("🌐 <b>ترجمه:</b>\n\n", "🌐 <b>Translation:</b>\n\n") . h($out));
+            Rich::replyTo($msg, titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out)));
             return;
         }
         AnswerButtons::sendFail($msg, (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), [
             'k' => 'tr', 'u' => (int) ($msg['from']['id'] ?? 0), 'q' => $source, 't' => $target !== '' ? $target : 'auto',
-            'h' => L("🌐 <b>ترجمه:</b>\n\n", "🌐 <b>Translation:</b>\n\n"), 'o' => (int) $msg['message_id'],
+            'h' => L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n"), 'o' => (int) $msg['message_id'],
         ]);
     }
 }

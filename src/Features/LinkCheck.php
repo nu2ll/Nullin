@@ -282,7 +282,7 @@ final class LinkCheck
         Store::set('linkcheck_inline', $token, ['from' => $from, 'url' => $url]);
         return [
             'token' => $token,
-            'text'  => self::title() . "\n\n🔗 <a href=\"" . h($url) . '">' . L('لینک', 'Link') . '</a>' . "\n\n" . L('⏳ دارم ردیابی می‌کنم...', '⏳ Tracing...'),
+            'text'  => titled(self::title() . "\n\n🔗 <a href=\"" . h($url) . '">' . L('لینک', 'Link') . '</a>' . "\n\n" . L('⏳ دارم ردیابی می‌کنم...', '⏳ Tracing...')),
             'kb'    => ikb([[btn(L('⏳ صبر کن...', '⏳ Wait...'), 'noop', null)]]),
         ];
     }
@@ -830,17 +830,17 @@ final class LinkCheck
         $label    = $platform === null ? L('لینک', 'Link') : L('لینک ' . $pname, $pname . ' link');
         $out      = self::title() . "\n\n🔗 <a href=\"" . h($url) . '">' . h($label) . '</a>';
         if ($platform === null) {
-            return ['text' => $out . "\n\n" . L("🤷 این لینک رو نمی‌شناسم؛\nفقط لینک اشتراک این سایت‌ها رو بررسی می‌کنم:", "🤷 I don’t recognize this link;\nI only trace invite/share links of these sites:") . "\n" . implode(L('، ', ', '), array_values(array_unique(self::platformNames()))), 'avatar' => null];
+            return ['text' => titled($out . "\n\n" . L("🤷 این لینک رو نمی‌شناسم؛\nفقط لینک اشتراک این سایت‌ها رو بررسی می‌کنم:", "🤷 I don’t recognize this link;\nI only trace invite/share links of these sites:") . "\n" . implode(L('، ', ', '), array_values(array_unique(self::platformNames())))), 'avatar' => null];
         }
         $res  = self::identity($platform, $url);
-        $out .= "\n\n🪪 <b>" . L('اطلاعات پشت این لینک', 'Information behind this link') . '</b> · ' . self::platformNames()[$platform] . "\n";
+        $out .= "\n\n<b>🪪 " . L('اطلاعات پشت این لینک', 'Information behind this link') . ' · ' . h(self::platformNames()[$platform]) . "</b>\n";
         if (isset($res['data'])) {
             $avatar = $res['data']['avatar_url'] ?? $res['data']['photo_url'] ?? null;
             return [
-                'text'   => $out . self::formatData($res['data']),
+                'text'   => titled($out . self::formatData($res['data']), true),
                 'avatar' => is_string($avatar) && $avatar !== '' ? $avatar : null,
             ];
         }
-        return ['text' => $out . '😕 ' . h($res['error'] ?? L('چیزی پیدا نکردم', 'Found nothing')), 'avatar' => null];
+        return ['text' => titled($out . '😕 ' . h($res['error'] ?? L('چیزی پیدا نکردم', 'Found nothing')), true), 'avatar' => null];
     }
 }

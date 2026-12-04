@@ -85,6 +85,6 @@ final class Search
 
     public static function resultText(array $r): string
     {
-        return '🔗 <b>' . h($r['title']) . '</b>' . ($r['snippet'] !== '' ? "\n\n" . h($r['snippet']) : '') . "\n\n" . h($r['url']);
+        return titled('<b>🔗 ' . h(mb_substr($r['title'], 0, 200)) . '</b>' . ($r['snippet'] !== '' ? "\n" . h($r['snippet']) : '') . "\n\n" . h($r['url']));
     }
 }

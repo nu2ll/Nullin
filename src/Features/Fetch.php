@@ -144,8 +144,8 @@ final class Fetch
         }
         try {
             $items = array_map(static fn(string $f): array => ['photo', $f], $files);
-            $cap   = '🖼 ' . h(mb_substr($q, 0, 100)) . "\n" . self::sources($srcs);
-            $ok    = Downloader::slideshowInline($imid, $store, $items, $cap);
+            $cap   = '🖼 ' . h(mb_substr($q, 0, 100));
+            $ok    = Downloader::slideshowInline($imid, $store, $items, $cap, null, '', self::sourceKb(array_values($srcs)));
         } finally {
             foreach ($files as $f) {
                 @unlink($f);
@@ -164,21 +164,9 @@ final class Fetch
         return preg_replace('/^www\./', '', (string) parse_url($u, PHP_URL_HOST)) ?: $u;
     }
 
-    private static function src(string $u): string
+    private static function sourceKb(array $urls): array
     {
-        return '🔗 <a href="' . h($u) . '">' . h(self::host($u)) . '</a>';
-    }
-
-    private static function sources(array $urls): string
-    {
-        if (count($urls) === 1) {
-            return self::src($urls[0]);
-        }
-        $parts = [];
-        foreach (array_values($urls) as $i => $u) {
-            $parts[] = ($i + 1) . ' · <a href="' . h($u) . '">' . h(self::host($u)) . '</a>';
-        }
-        return '🔗 ' . implode('   ', $parts);
+        return AnswerButtons::withLinks(null, array_map(static fn(string $u): array => [self::host($u), $u], $urls)) ?? ['inline_keyboard' => []];
     }
 
     private static function nothing(): string
@@ -193,9 +181,9 @@ final class Fetch
             $meta[] = '📄 ' . L('صفحه‌ی ', 'page ') . fa((string) (intdiv($off, self::PICK) + 1));
         }
         $meta[] = '📍 ' . L('یوتیوب و وب', 'YouTube & web');
-        return ($kind === 'audio' ? '🎵 ' : '🎬 ') . '<b>' . h(mb_substr($q, 0, 200)) . "</b>\n"
+        return titled('<b>' . ($kind === 'audio' ? '🎵 ' : '🎬 ') . h(mb_substr($q, 0, 200)) . "</b>\n"
             . implode(' · ', $meta) . "\n\n"
-            . ($kind === 'audio' ? L('کدوم آهنگ؟ 👇', 'Which song? 👇') : L('کدوم ویدیو؟ 👇', 'Which video? 👇'));
+            . ($kind === 'audio' ? L('کدوم آهنگ؟ 👇', 'Which song? 👇') : L('کدوم ویدیو؟ 👇', 'Which video? 👇')));
     }
 
     private static function listKeyboard(string $token, array $items, string $kind = 'video'): array
@@ -401,11 +389,11 @@ final class Fetch
             Rich::notice($msg, self::nothing());
             return true;
         }
-        $cap = '🖼 ' . h(mb_substr($q, 0, 100)) . "\n" . self::sources($srcs);
+        $cap = '🖼 ' . h(mb_substr($q, 0, 100));
         $ok  = false;
         try {
             if (count($files) === 1) {
-                $ok = $tg->sendPhotoBytes($chat, (string) file_get_contents($files[0]), $cap, (int) $msg['message_id']);
+                $ok = $tg->sendPhotoCard($chat, (string) file_get_contents($files[0]), $cap, (int) $msg['message_id'], self::sourceKb(array_values($srcs))) !== null;
             } else {
                 $ok = self::slideshow($msg, $q, $files, $srcs);
             }
@@ -434,7 +422,7 @@ final class Fetch
                 $slides[] = ['id' => 'p' . $i, 'kind' => 'photo', 'file' => $f, 'name' => 'img' . $i . '.jpg'];
             }
             $html = '<tg-slideshow>' . $imgs . '<figcaption>🖼 ' . h(mb_substr($q, 0, 100)) . '</figcaption></tg-slideshow>'
-                  . '<p>' . str_replace("\n", '<br>', self::sources(array_values($srcs))) . '</p>';
+                  . Rich::buttonsHtml(self::sourceKb(array_values($srcs)));
             return Downloader::mtSlideshow((int) $msg['chat']['id'], (int) $msg['message_id'], $slides, $html);
         }
         $store = self::imgStore((int) ($msg['from']['id'] ?? 0));
@@ -458,7 +446,7 @@ final class Fetch
         }
         $n    = count($media);
         $html = '<tg-slideshow>' . $imgs . '<figcaption>🖼 ' . h(mb_substr($q, 0, 100)) . '</figcaption></tg-slideshow>'
-              . '<p>' . str_replace("\n", '<br>', self::sources(array_values($srcs))) . '</p>';
+              . Rich::buttonsHtml(self::sourceKb(array_values($srcs)));
         $r = $tg->call('sendRichMessage', [
             'chat_id'          => $msg['chat']['id'],
             'rich_message'     => ['html' => $html, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : []),

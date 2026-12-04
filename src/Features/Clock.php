@@ -147,7 +147,7 @@ final class Clock
         [$zone, $label] = $r;
         $now = time();
         $dt  = (new DateTimeImmutable('@' . $now))->setTimezone(new DateTimeZone($zone));
-        $l   = [L("<b>📅 تاریخ و ساعت</b> (به وقت " . h($label) . ')', '<b>📅 Date & time</b> (' . h($label) . ' time)'), ''];
+        $l   = [L("<b>📅 تاریخ و ساعت</b> (به وقت " . h($label) . ')', '<b>📅 Date & time</b> (' . h($label) . ' time)')];
 
         if (Lang::telegramIsFa()) {
             $l[] = L('🗓 شمسی: ', '🗓 Jalali: ') . Jalali::fullDate($now, false, $zone);
@@ -165,6 +165,6 @@ final class Clock
         }
         $l[] = L('🕒 ساعت: <b>', '🕒 Time: <b>') . h(self::clock($now, $zone)) . '</b>';
         $l[] = '🌐 UTC' . $dt->format('P');
-        return implode("\n", $l);
+        return titled(implode("\n", $l));
     }
 }

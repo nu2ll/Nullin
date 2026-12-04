@@ -136,7 +136,7 @@ final class Roast
     public static function head(array $t): string
     {
         $who = userTag((int) $t['id'], mb_substr((string) $t['name'], 0, 40), (string) ($t['username'] ?? '') ?: null);
-        return L('🔥 <b>روست ', '🔥 <b>Roast ') . $who . "</b>\n\n";
+        return L("<b>🔥 روست</b>\n", "<b>🔥 Roast</b>\n") . $who . "\n\n";
     }
 
     public static function text(array $t, ?LiveReply $live = null): string
@@ -214,7 +214,7 @@ final class Roast
         }
         Users::hit('roast');
         $body = AI::fit(AI::clean($out), self::head($t));
-        return self::head($t) . h($body);
+        return titled(self::head($t) . h($body));
     }
 
     public static function pending(array $from, string $tok): array
@@ -226,7 +226,7 @@ final class Roast
         return [
             'token' => $token,
             'title' => $tok === '' ? L('🔥 خودمو روست کن', '🔥 Roast me') : L('🔥 روست ', '🔥 Roast ') . ($r['id'] ? $r['name'] : $tok),
-            'text'  => L('🔥 <b>روست ', '🔥 <b>Roast ') . $who . "</b>\n\n" . L('⏳ دارم سوژه رو آنالیز می‌کنم...', '⏳ Analyzing the target...'),
+            'text'  => titled(L("<b>🔥 روست</b>\n", "<b>🔥 Roast</b>\n") . $who . "\n\n" . L('⏳ دارم سوژه رو آنالیز می‌کنم...', '⏳ Analyzing the target...')),
             'kb'    => ikb([[btn(L('⏳ صبر کن...', '⏳ Hold on...'), 'noop', null)]]),
         ];
     }

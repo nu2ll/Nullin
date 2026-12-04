@@ -169,6 +169,8 @@ final class Rich
         $rtl ??= Lang::is('fa');
         if (str_starts_with($html, self::RAW)) {
             $body = substr($html, strlen(self::RAW)) . self::buttonsHtml($kb);
+        } elseif (preg_match('#^(<aside>.*?</aside>)(.*)$#su', $html, $m)) {
+            $body = $m[1] . '<p>' . str_replace("\n", '<br>', ltrim($m[2], "\n")) . '</p>' . self::buttonsHtml($kb);
         } else {
             $body = '<p>' . str_replace("\n", '<br>', $html) . '</p>' . self::buttonsHtml($kb);
         }

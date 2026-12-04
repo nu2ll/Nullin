@@ -56,8 +56,8 @@ final class Wiki
 
     public static function text(array $p): string
     {
-        return '📖 <b>' . h($p['title']) . '</b>' . ($p['desc'] !== '' ? "\n<i>" . h($p['desc']) . '</i>' : '') . "\n\n"
-            . h($p['text']) . "\n\n🔗 <a href=\"" . h($p['url']) . L('">ادامه در ویکی‌پدیا</a>', '">Continue on Wikipedia</a>');
+        return titled('<b>📖 ' . h($p['title']) . '</b>' . ($p['desc'] !== '' ? "\n<i>" . h($p['desc']) . '</i>' : '') . "\n\n"
+            . h($p['text']));
     }
 
     public static function keyboard(array $p): array

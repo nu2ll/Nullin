@@ -140,11 +140,11 @@ final class Intent
                 $target = preg_match('/^[A-Za-z ]{2,20}$/', $to) && strtolower($to) !== 'auto' ? ucfirst(strtolower($to)) : 'auto';
                 $out    = AI::translate($source, $target);
                 if ($out) {
-                    return ['text' => L("🌐 <b>ترجمه:</b>\n\n", "🌐 <b>Translation:</b>\n\n") . h($out)];
+                    return ['text' => titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out))];
                 }
                 return ['text' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'kb' => AnswerButtons::retryKeyboard(), 'retry' => [
                     'k' => 'tr', 'u' => (int) ($msg['from']['id'] ?? 0), 'q' => $source, 't' => $target,
-                    'a' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'h' => L("🌐 <b>ترجمه:</b>\n\n", "🌐 <b>Translation:</b>\n\n"), 'f' => 1,
+                    'a' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'h' => L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n"), 'f' => 1,
                 ]];
 
             case 'wiki':
@@ -231,7 +231,7 @@ final class Intent
                         . ($r['snippet'] !== '' ? "\n<i>" . h(mb_substr($r['snippet'], 0, 160)) . '</i>' : '');
                 }
                 Users::hit('search');
-                return ['text' => '🔍 <b>' . h(mb_substr($arg, 0, 120)) . "</b>\n\n" . ($lines ? implode("\n\n", $lines) : L('نتیجه‌ی آماده‌ای پیدا نکردم؛ از دکمه‌ها برو تو گوگل 👇', 'I didn’t find a ready result; use the buttons to search on Google 👇')), 'kb' => Search::keyboard($arg)];
+                return ['text' => titled('<b>🔍 ' . h(mb_substr($arg, 0, 120)) . "</b>\n\n" . ($lines ? implode("\n\n", $lines) : L('نتیجه‌ی آماده‌ای پیدا نکردم؛ از دکمه‌ها برو تو گوگل 👇', 'I didn’t find a ready result; use the buttons to search on Google 👇'))), 'kb' => Search::keyboard($arg)];
 
             case 'love':
                 [$a, $b] = array_map('trim', explode('|', $arg, 2)) + [1 => ''];

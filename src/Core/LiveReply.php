@@ -312,7 +312,8 @@ final class LiveReply
 
     private function frame(int $n): string
     {
-        return ($this->head !== '' ? $this->head . (Lang::is('en') ? self::WAIT_TEXT_EN : self::WAIT_TEXT) : (Lang::is('en') ? self::THINKING_EN : self::THINKING)) . ($n > 0 ? '… ' . $n . 's' : '');
+        $f = ($this->head !== '' ? $this->head . (Lang::is('en') ? self::WAIT_TEXT_EN : self::WAIT_TEXT) : (Lang::is('en') ? self::THINKING_EN : self::THINKING)) . ($n > 0 ? '… ' . $n . 's' : '');
+        return str_starts_with($this->head, '<b>') ? titled($f) : $f;
     }
 
     private function typing(): void
@@ -490,6 +491,9 @@ final class LiveReply
             $text .= "\n```";
         }
         $html = $this->head . AI::toHtml($text) . ' ▍';
+        if (str_starts_with($this->head, '<b>')) {
+            $html = titled($html);
+        }
         $tg   = App::tg();
 
         if ($this->imid !== null) {

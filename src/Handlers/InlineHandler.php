@@ -142,14 +142,14 @@ final class InlineHandler
         Store::set('inline_ai', $token, ['kind' => $kind, 'q' => mb_substr($q, 0, 256), 'name' => userName(self::$iq['from']), 'from' => self::$iq['from']]);
 
         $isAi  = $kind === 'ai';
-        $head  = $isAi ? '❓ <b>' . h(mb_substr($q, 0, 256)) . '</b>' : '📝 ' . h(mb_substr($q, 0, 256));
+        $head  = $isAi ? '<aside><b>❓ ' . h(mb_substr($q, 0, 256)) . '</b></aside>' : '<b>📝 ' . h(preg_replace('/\s+/u', ' ', mb_substr($q, 0, 256))) . '</b>';
         $wait  = $isAi ? L('🧠 نالین داره فکر می‌کنه...', '🧠 Nullin is thinking...') : L('🌐 در حال ترجمه...', '🌐 Translating...');
         return Ui::article(
             "{$kind}q_{$token}",
             $isAi ? 'ai' : 'translate',
             $isAi ? L('🧠 بپرس از نالین', '🧠 Ask Nullin') : L('🌐 ترجمه کن', '🌐 Translate'),
             mb_substr($q, 0, 80),
-            "{$head}\n\n⏳ {$wait}",
+            $isAi ? "{$head}⏳ {$wait}" : titled("{$head}\n\n⏳ {$wait}"),
             ikb([[btn(L('⏳ صبر کن...', '⏳ Wait...'), 'noop', null)]])
         );
     }
@@ -301,7 +301,7 @@ final class InlineHandler
 
     private static function aiHead(string $q): string
     {
-        return '❓ <b>' . h(mb_substr($q, 0, 256)) . "</b>\n\n🧠 ";
+        return '<aside><b>❓ ' . h(mb_substr($q, 0, 256)) . '</b></aside>🧠 ';
     }
 
     private static function deferredText(string $kind, string $q, string $name, string $imid, int $uid = 0): string
@@ -319,8 +319,8 @@ final class InlineHandler
             $text   = self::aiHead($q) . AI::toHtml(AI::fit($answer, self::aiHead($q)));
         } else {
             $out  = AI::translateFast($q);
-            $pre  = h(mb_substr($q, 0, 256)) . "\n\n🌐 ";
-            $text = $pre . ($out !== null ? h($out) : (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT));
+            $pre  = '<b>📝 ' . h(preg_replace('/\s+/u', ' ', mb_substr($q, 0, 256))) . "</b>\n\n🌐 ";
+            $text = titled($pre . ($out !== null ? h($out) : (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)));
             if ($out === null) {
                 self::$failKb = AnswerButtons::retryKeyboard();
                 AnswerButtons::attachInline($imid, ['k' => 'tr', 'u' => $uid, 'q' => $q, 'a' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'h' => $pre, 'x' => $pre, 'f' => 1]);
@@ -634,7 +634,7 @@ final class InlineHandler
             'search',
             L('🔍 سرچ گوگل: ', '🔍 Google search: ') . $q,
             L('دکمه‌ها مستقیم به گوگل وصل می‌شن', 'The buttons link directly to Google'),
-            "🔍 <b>" . h($q) . L("</b>\n\n👇 نتایج رو همین‌جا تو تلگرام ببین", "</b>\n\n👇 See the results right here in Telegram"),
+            titled("<b>🔍 " . h($q) . L("</b>\n\n👇 نتایج رو همین‌جا تو تلگرام ببین", "</b>\n\n👇 See the results right here in Telegram")),
             Search::keyboard($q)
         )];
         foreach (Search::results($q, 10) as $i => $r) {
@@ -714,7 +714,7 @@ final class InlineHandler
             Ui::article('math', 'math', L('🔢 دوئل ریاضی', '🔢 Math duel'), L('مسابقه‌ی سرعت حساب، چندنفره', 'A math speed contest, multiplayer'), MathDuel::intro(), MathDuel::modeKeyboard()),
             Ui::article('mem', 'mem', L('🃏 بازی حافظه', '🃏 Memory'), L('کارت‌های هم‌شکل رو پیدا کن، با ربات یا دوستت', 'Find the matching cards, against the bot or a friend'), Memory::intro(), Memory::modeKeyboard()),
             Ui::article('dab', 'dab', L('📦 نقطه و جعبه', '📦 Dots & Boxes'), L('مربع‌ها رو ببند و بیشترین رو بگیر، با ربات یا دوستت', 'Close squares and grab the most, against the bot or a friend'), DotsBoxes::intro(), DotsBoxes::modeKeyboard()),
-            Ui::article('coin', 'coin', L('🪙 سکه', '🪙 Coin'), L('شیر یا خط؟', 'Heads or tails?'), L("<b>🪙 سکه</b>\n\nآماده‌ی پرتاب! 👇", "<b>🪙 Coin</b>\n\nReady to flip! 👇"), Tools::coinKeyboard()),
+            Ui::article('coin', 'coin', L('🪙 سکه', '🪙 Coin'), L('شیر یا خط؟', 'Heads or tails?'), titled(L("<b>🪙 سکه</b>\n\nآماده‌ی پرتاب! 👇", "<b>🪙 Coin</b>\n\nReady to flip! 👇")), Tools::coinKeyboard()),
             Ui::article('fal', 'fal', L('🔮 فال حافظ', '🔮 Hafez fortune'), L('یه فال از دیوان حافظ', 'A fortune from the Divan of Hafez'), Tools::hafezCaption(), Tools::hafezKeyboard()),
             Ui::article('help_group', 'group', L('👥 در گروه', '👥 In groups'), L('نالین رو به گروهت اضافه کن', 'Add Nullin to your group'), Ui::guide('group'), Ui::tryKeyboard('group')),
             Ui::article('help_image', 'image', L('🎨 ساخت عکس', '🎨 Create image'), L('فقط بگو چی بکشم؛ تو پیوی یا گروه', 'Just say what to draw; in private or group'), Ui::guide('image'), Ui::tryKeyboard('image')),
