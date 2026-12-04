@@ -94,14 +94,8 @@ final class Ui
         $label = static function (string $url, string $fallback): string {
             return preg_match('#^https://t\.me/([A-Za-z0-9_]{4,})/?$#', $url, $m) ? '@' . $m[1] : $fallback;
         };
-        foreach ((array) App::cfg('required_chats', []) as $c) {
-            $url = (string) ($c['url'] ?? '');
-            if (preg_match('#^https://#', $url) && !isset($links[$url])) {
-                $links[$url] = '<a href="' . h($url) . '">' . h($label($url, (string) ($c['title'] ?? $url))) . '</a>';
-            }
-        }
         $ch = (string) App::cfg('channel_url', '');
-        if (preg_match('#^https://#', $ch) && !isset($links[$ch])) {
+        if (preg_match('#^https://#', $ch)) {
             $links[$ch] = '<a href="' . h($ch) . '">' . h($label($ch, L('کانال نالین', 'Nullin channel'))) . '</a>';
         }
         $html = Rich::RAW
@@ -113,7 +107,7 @@ final class Ui
             . L('یا همین‌جا مستقیم باهام حرف بزن؛', 'or talk to me right here;') . '<br><br>'
             . L('🚀 دکمه‌ی پایین رو بزن و ببین چه کارایی ازم برمیاد!', '🚀 Tap the button below and see what I can do!') . '</blockquote>';
         if ($links) {
-            $html .= '<hr/><aside><b>' . L('کانال/گروه های نالین', 'Nullin channels/groups') . '</b></aside><table bordered>';
+            $html .= '<hr/><aside><b>' . L('کانال رسمی نالین', 'Official Nullin channel') . '</b></aside><table bordered>';
             foreach (array_chunk(array_values($links), 2) as $row) {
                 $html .= '<tr>';
                 foreach ($row as $l) {
@@ -1118,6 +1112,9 @@ final class Ui
 
     public static function helpText(int $page = 1): string
     {
-        return L("<b>📘 راهنمای نالین</b>\n<i>صفحه‌ی ", "<b>📘 Nullin Help</b>\n<i>Page ") . fa((string) $page) . L(" از ۲</i>\n\nکدوم بخش رو می‌خوای یاد بگیری؟ 👇", " of 2</i>\n\nWhich section do you want to learn about? 👇");
+        return Rich::RAW
+            . '<aside><b>' . L('📘 راهنمای نالین', '📘 Nullin Help') . '</b></aside>'
+            . '<blockquote>' . L('<i>صفحه‌ی ', '<i>Page ') . fa((string) $page) . L(' از ۲</i>', ' of 2</i>') . '<br><br>'
+            . L('کدوم بخش رو می‌خوای یاد بگیری؟ 👇', 'Which section do you want to learn about? 👇') . '</blockquote>';
     }
 }
