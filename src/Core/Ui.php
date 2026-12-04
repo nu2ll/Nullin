@@ -91,15 +91,18 @@ final class Ui
     {
         $bot   = App::botUsername();
         $links = [];
+        $label = static function (string $url, string $fallback): string {
+            return preg_match('#^https://t\.me/([A-Za-z0-9_]{4,})/?$#', $url, $m) ? '@' . $m[1] : $fallback;
+        };
         foreach ((array) App::cfg('required_chats', []) as $c) {
             $url = (string) ($c['url'] ?? '');
             if (preg_match('#^https://#', $url) && !isset($links[$url])) {
-                $links[$url] = '<a href="' . h($url) . '">' . h((string) ($c['title'] ?? $url)) . '</a>';
+                $links[$url] = '<a href="' . h($url) . '">' . h($label($url, (string) ($c['title'] ?? $url))) . '</a>';
             }
         }
         $ch = (string) App::cfg('channel_url', '');
         if (preg_match('#^https://#', $ch) && !isset($links[$ch])) {
-            $links[$ch] = '<a href="' . h($ch) . '">' . L('کانال نالین', 'Nullin channel') . '</a>';
+            $links[$ch] = '<a href="' . h($ch) . '">' . h($label($ch, L('کانال نالین', 'Nullin channel'))) . '</a>';
         }
         $html = Rich::RAW
             . '<aside><b>' . L('سلام ', 'Hi ') . safeName($from) . L(' 👋 من نالین‌ام', " 👋 I'm Nullin") . '</b></aside>'
@@ -110,7 +113,7 @@ final class Ui
             . L('یا همین‌جا مستقیم باهام حرف بزن؛', 'or talk to me right here;') . '<br><br>'
             . L('🚀 دکمه‌ی پایین رو بزن و ببین چه کارایی ازم برمیاد!', '🚀 Tap the button below and see what I can do!') . '</blockquote>';
         if ($links) {
-            $html .= '<hr/><h4>' . L('📢 کانال و گروه‌های نالین', '📢 Nullin channels and groups') . '</h4><table bordered>';
+            $html .= '<hr/><aside><b>' . L('کانال/گروه های نالین', 'Nullin channels/groups') . '</b></aside><table bordered>';
             foreach (array_chunk(array_values($links), 2) as $row) {
                 $html .= '<tr>';
                 foreach ($row as $l) {
@@ -747,9 +750,6 @@ final class Ui
         $row  = [];
         if (App::cfg('creator_username')) {
             $row[] = urlBtn(L('👤 سازنده', '👤 Creator'), 'https://t.me/' . App::cfg('creator_username'));
-        }
-        if (App::cfg('channel_url')) {
-            $row[] = urlBtn(L('📢 کانال', '📢 Channel'), App::cfg('channel_url'));
         }
         $rows[] = $row;
         if ($withBack) {
