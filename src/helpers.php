@@ -168,12 +168,6 @@ function boxOnly(string $body): string
     return Rich::RAW . '<blockquote>' . str_replace("\n", '<br>', trim($body, "\n")) . '</blockquote>';
 }
 
-/** یه خط کوتاه وسط‌چین توی کادر تمام‌عرض (جدول بوردردار)؛ برای پیام‌های وضعیت که blockquote کوتاهشون از کادر می‌زد بیرون */
-function centerBox(string $text): string
-{
-    return Rich::RAW . '<table bordered><tr><td align="center">' . trim($text, "\n") . '</td></tr></table>';
-}
-
 function card(string $title, string $body): string
 {
     return Rich::RAW . cardBlock($title, $body);
