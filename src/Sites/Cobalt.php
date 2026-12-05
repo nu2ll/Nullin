@@ -190,6 +190,26 @@ final class Cobalt
         return null;
     }
 
+    /** Independent video check from the page's own og: tags (used when yt-dlp / gallery-dl could not see a video). */
+    public static function looksVideo(string $url): bool
+    {
+        $r = Http::request('GET', $url, [
+            'timeout'         => 10,
+            'connect_timeout' => 5,
+            'max_bytes'       => 800000,
+            'headers'         => ['User-Agent: facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'Accept: text/html'],
+        ]);
+        $html = (string) ($r['body'] ?? '');
+        if ($r['code'] !== 200 || $html === '') {
+            return false;
+        }
+        $m    = self::metas($html);
+        $type = strtolower((string) ($m['og:type'] ?? ''));
+        $yes  = !empty($m['og:video']) || !empty($m['og:video:url']) || !empty($m['og:video:secure_url']) || str_contains($type, 'video');
+        logInfo('dl', 'page video check: ' . ($yes ? 'video' : 'no video'));
+        return $yes;
+    }
+
     private static function page(string $url): array
     {
         $out  = ['thumb' => '', 'title' => '', 'uploader' => ''];
@@ -294,6 +314,11 @@ final class Cobalt
             CURLOPT_LOW_SPEED_LIMIT => 1024,
             CURLOPT_LOW_SPEED_TIME => 40,
             CURLOPT_ENCODING       => '',
+            CURLOPT_NOPROGRESS     => false,
+            CURLOPT_PROGRESSFUNCTION => static function (): int {
+                Downloader::beat();
+                return 0;
+            },
             CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
             CURLOPT_HEADERFUNCTION => static function ($c, string $line) use (&$type): int {
                 if (stripos($line, 'HTTP/') === 0) {

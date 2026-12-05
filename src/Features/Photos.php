@@ -21,9 +21,10 @@ final class Photos
         Rich::editMsg($chat, $mid, boxOnly(L('⏳ دارم دریافتش می‌کنم...', '⏳ Fetching it...')));
         $files = [];
         try {
-            $files = self::collect($link['site'], $link['url'], self::MAX)['files'];
-            logInfo('dl', "photo {$link['site']}: count=" . count($files) . " expect={$expect}");
-            if (!$files) {
+            $got   = self::collect($link['site'], $link['url'], self::MAX);
+            $files = $got['files'];
+            logInfo('dl', "photo {$link['site']}: count=" . count($files) . " expect={$expect} total=" . (int) $got['total']);
+            if (!$files || self::hasSkippedItems($link['site'], $got)) {
                 return false;
             }
             if ($expect > 1 && count($files) < $expect) {
@@ -53,9 +54,10 @@ final class Photos
         Rich::editInline($imid, boxOnly(L('⏳ دارم دریافتش می‌کنم...', '⏳ Fetching it...')));
         $files = [];
         try {
-            $files = self::collect($link['site'], $link['url'], self::MAX)['files'];
-            logInfo('dl', "photo {$link['site']} (guest): count=" . count($files) . " expect={$expect}");
-            if (!$files || ($expect > 1 && count($files) < $expect)) {
+            $got   = self::collect($link['site'], $link['url'], self::MAX);
+            $files = $got['files'];
+            logInfo('dl', "photo {$link['site']} (guest): count=" . count($files) . " expect={$expect} total=" . (int) $got['total']);
+            if (!$files || self::hasSkippedItems($link['site'], $got) || ($expect > 1 && count($files) < $expect)) {
                 return false;
             }
             $items = array_map(static fn(string $f): array => ['photo', $f], $files);
@@ -71,6 +73,12 @@ final class Photos
         } finally {
             self::cleanup($files);
         }
+    }
+
+    /** True when the post had more items than photos we got (e.g. a video was skipped), so sending just the photos/cover would be wrong. */
+    private static function hasSkippedItems(string $site, array $got): bool
+    {
+        return $site === 'instagram' && (int) ($got['total'] ?? 0) > min(self::MAX, count((array) ($got['files'] ?? [])));
     }
 
     private static function caption(array $link): string

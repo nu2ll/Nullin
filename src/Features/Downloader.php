@@ -162,6 +162,48 @@ final class Downloader
         return $b >= 1073741824 ? fa((string) round($b / 1073741824, 1)) . L(' گیگ', ' GB') : fa((string) round($b / 1048576)) . L(' مگ', ' MB');
     }
 
+    /** A busy flag older than this without a heartbeat belongs to a dead worker. */
+    private const BUSY_STALE = 120;
+
+    private static ?int $beatUid = null;
+    private static int $beatAt   = 0;
+
+    /** Atomically take the per-user "download running" flag; false when a live download already holds it. */
+    private static function claim(int $uid): bool
+    {
+        $got = Store::update('dl_busy', (string) $uid, static fn($at) => (is_int($at) && time() - $at < self::BUSY_STALE) ? null : time());
+        return $got !== null;
+    }
+
+    /** Called by the worker process so the flag keeps being refreshed while it is alive. */
+    private static function beatFor(int $uid): void
+    {
+        self::$beatUid = $uid;
+        self::$beatAt  = time();
+        Store::set('dl_busy', (string) $uid, time());
+    }
+
+    /** Throttled heartbeat; safe to call from any loop or progress callback. */
+    public static function beat(): void
+    {
+        if (self::$beatUid === null || time() - self::$beatAt < 20) {
+            return;
+        }
+        self::$beatAt = time();
+        try {
+            Store::set('dl_busy', (string) self::$beatUid, time());
+        } catch (\Throwable) {
+        }
+    }
+
+    private static function release(int $uid): void
+    {
+        if (self::$beatUid === $uid) {
+            self::$beatUid = null;
+        }
+        Store::delete('dl_busy', (string) $uid);
+    }
+
     private static function jobTime(): int
     {
         return self::mtproto() ? 5100 : 1500;
@@ -519,8 +561,15 @@ final class Downloader
             && ($msg !== null ? Photos::deliver($msg, $link, (int) $t['card'], $expect) : Photos::inline($link, (string) $t['imid'], $t['chat'], $uid, $expect));
 
         $multi = $sp === null && in_array($link['site'], self::MULTI, true);
+        // An Instagram reel / IGTV link is always a video: if the probes fail to see one, showing its cover as a "photo" is wrong.
+        $isReel = $link['site'] === 'instagram' && preg_match('#^/(?:[\w.]+/)?(?:reels?|tv)/[\w-]+/?$#i', (string) parse_url($link['url'], PHP_URL_PATH)) === 1;
         $api   = $sp === null && Cobalt::enabled($link['site']) ? Cobalt::probe($link['url']) : null;
         $ks    = $api !== null ? $api['kinds'] : ($sp === null && GalleryDl::supports($link['site']) ? GalleryDl::kinds($link['url']) : []);
+        // A /p/ link can still be a video (e.g. a reel shared as a post) that yt-dlp / gallery-dl failed to see: ask the page itself.
+        if (!$isReel && $sp === null && $link['site'] === 'instagram' && !in_array('v', $ks, true) && Cobalt::looksVideo($link['url'])) {
+            $isReel = true;
+            $ks     = [];
+        }
         $vurls = [];
         $pin   = $link['url'];
         if ($link['site'] === 'pinterest' && in_array('v', $ks, true)) {
@@ -540,12 +589,15 @@ final class Downloader
             $p = ['info' => ['count' => count($ks), 'kinds' => $ks, 'title' => '', 'webpage_url' => $link['url']]];
         }
         if (isset($p['error'])) {
-            if (!empty($p['fatal']) || !$photos()) {
+            if (!empty($p['fatal']) || $isReel || !$photos()) {
                 self::showErr($t, $p['error']);
             }
             return;
         }
         $info = $p['info'];
+        if ($isReel && !in_array('v', (array) ($info['kinds'] ?? []), true)) {
+            unset($info['kinds']);
+        }
         if ($vurls !== []) {
             $info['vurls'] = $vurls;
         }
@@ -562,6 +614,9 @@ final class Downloader
         }
         $count = (int) ($info['count'] ?? 1);
         $vid   = $ks !== [] ? in_array('v', $ks, true) : self::hasVideo($info);
+        if ($isReel && !$vid) {
+            $vid = true;
+        }
         logInfo('dl', "probe {$link['site']}: count={$count} kinds=" . implode('', (array) ($info['kinds'] ?? [])) . ' video=' . ($vid ? '1' : '0') . ' multi=' . ($multi ? '1' : '0') . ' src=' . ($api !== null ? 'cobalt' : ($ks !== [] ? 'gallery-dl' : 'yt-dlp')));
         if ($multi && $count > 1 && (in_array('v', (array) ($info['kinds'] ?? []), true) || !Photos::supports($link['site']))) {
             $token = self::newJob($link, $info, $uid, $t['chat'], (int) $t['card'], $replyTo, $t['imid'] ?? null, $count);
@@ -596,7 +651,7 @@ final class Downloader
             return;
         }
 
-        $hasVideo = self::SITES[$link['site']][2] && (self::hasVideo($info) || $vurls !== []);
+        $hasVideo = self::SITES[$link['site']][2] && (self::hasVideo($info) || $vurls !== [] || $isReel);
         $token    = self::newJob($link, $info, $uid, $t['chat'], (int) $t['card'], $replyTo, $t['imid']);
         if (self::$preset !== null && $sp === null) {
             $want = self::$preset;
@@ -659,6 +714,7 @@ final class Downloader
     private static function workSet(array $job, string $token): void
     {
         $uid    = (int) $job['owner'];
+        self::beatFor($uid);
         $tracks = array_values((array) $job['sp_tracks']);
         $total  = count($tracks);
         $start  = time();
@@ -755,7 +811,7 @@ final class Downloader
             }
         } finally {
             self::rmrf($dir);
-            Store::delete('dl_busy', (string) $uid);
+            self::release($uid);
             if ($slot) {
                 flock($slot, LOCK_UN);
                 fclose($slot);
@@ -1198,8 +1254,7 @@ final class Downloader
         if (!App::isAdmin($uid) && self::usedToday($uid) >= self::DAILY) {
             return ['error' => L('فردا دوباره بیا 🙂', 'Come back tomorrow 🙂') . "\n" . L('✋ امروز سهمیه‌ی دانلودت (', '✋ You’ve used up today’s download quota (') . fa(self::DAILY) . L(' تا) تموم شده؛', ' downloads).')];
         }
-        $got = Store::update('dl_busy', (string) $uid, static fn($at) => (is_int($at) && time() - $at < self::jobTime() + 20) ? null : time());
-        if ($got === null) {
+        if (!self::claim($uid)) {
             return ['error' => L('⏳ یه دانلود دیگه‌ت در جریانه؛', '⏳ You already have another download in progress;') . "\n" . L('صبر کن اون تموم شه.', 'wait for it to finish.')];
         }
         if (!empty($job['imid'])) {
@@ -1532,6 +1587,7 @@ final class Downloader
             return;
         }
         Lang::useFrom(['id' => (int) ($job['owner'] ?? 0)]);
+        self::beatFor((int) ($job['owner'] ?? 0));
         if ($fmt === 'all' && !empty($job['sp_tracks'])) {
             self::workSet($job, $token);
             return;
@@ -1634,7 +1690,7 @@ final class Downloader
             self::showErr($job, L('❌ یه مشکلی پیش اومد؛', '❌ Something went wrong;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, $fmt));
         } finally {
             self::rmrf($dir);
-            Store::delete('dl_busy', (string) $job['owner']);
+            self::release((int) $job['owner']);
             if ($slot) {
                 flock($slot, LOCK_UN);
                 fclose($slot);
@@ -2028,6 +2084,8 @@ final class Downloader
         $items   = [];
         $big     = [];
         $skipped = 0;
+        // Items the post has minus files we actually got (photo or video): these vanished silently before.
+        $missing = max(0, min($total, self::ALBUM_MAX) - count(self::albumFiles($dir)));
         foreach (self::albumFiles($dir) as [$kind, $f]) {
             $size = (int) filesize($f);
             if ($size > $limit) {
@@ -2052,7 +2110,8 @@ final class Downloader
                 return;
             }
             self::show($job, self::stageText($job, L('📤 دارم می‌فرستمشون... (', '📤 Sending them... (') . fa((string) count($items)) . L(' تا)', ' files)')));
-            $cap = self::caption($job) . ($skipped > 0 ? "\n\n📦 " . fa((string) $skipped) . L(' تا از فایل‌ها حجمشون زیاد بود یا آپلود نشد.', ' of the files were too big or failed to upload.') : '');
+            $cap = self::caption($job) . ($skipped > 0 ? "\n\n📦 " . fa((string) $skipped) . L(' تا از فایل‌ها حجمشون زیاد بود یا آپلود نشد.', ' of the files were too big or failed to upload.') : '')
+                . ($missing > 0 ? "\n\n😕 " . fa((string) $missing) . L(' تا از فایل‌ها رو نتونستم دانلود کنم.', ' of the files couldn’t be downloaded.') : '');
             if (!self::slideshowInline((string) $job['imid'], $chat, $items, $cap, $job, $dir)) {
                 self::showErr($job, L('❌ آپلود تو تلگرام نشد؛', '❌ Upload to Telegram failed;') . "\n" . L('یه بار دیگه امتحان کن.', 'please try again.'), self::retryKeyboard($token, 'all'));
                 return;
@@ -2119,6 +2178,9 @@ final class Downloader
         }
         if ($skipped > 0) {
             Rich::send($chat, errc('📦 ' . fa((string) $skipped) . L(' تا از فایل‌ها از سقف حجم (', ' of the files exceeded the size limit (') . self::limitText() . L(') بیشتر بود یا آپلودشون نشد.', ') or failed to upload.')), null, isset($reply['message_id']) ? (int) $reply['message_id'] : null);
+        }
+        if ($missing > 0) {
+            Rich::send($chat, errc('😕 ' . fa((string) $missing) . L(' تا از فایل‌ها رو نتونستم دانلود کنم؛ یه بار دیگه امتحان کن.', ' of the files couldn’t be downloaded; please try again.')), null, isset($reply['message_id']) ? (int) $reply['message_id'] : null);
         }
         self::charge((int) $job['owner']);
         Users::hit('dl:' . $job['site'] . ':album');
@@ -2283,6 +2345,7 @@ final class Downloader
                 $told = true;
             }
             Http::pulse();
+            self::beat();
             sleep(2);
         }
         return null;
@@ -2681,6 +2744,7 @@ final class Downloader
                 }
             }
             Http::pulse();
+            self::beat();
             if (feof($pipes[1]) && feof($pipes[2])) {
                 break;
             }
@@ -3083,8 +3147,7 @@ final class Downloader
             $tg->answer($cq, L('⏳ این دانلود قبلاً شروع شده', '⏳ This download has already started'));
             return;
         }
-        $got = Store::update('dl_busy', (string) $uid, static fn($at) => (is_int($at) && time() - $at < self::jobTime() + 20) ? null : time());
-        if ($got === null) {
+        if (!self::claim($uid)) {
             $tg->alert($cq, L('⏳ یه دانلود دیگه‌ت در جریانه؛', '⏳ You already have another download in progress;') . "\n" . L('صبر کن اون تموم شه.', 'wait for it to finish.'));
             return;
         }
@@ -3134,6 +3197,7 @@ final class Downloader
             return;
         }
         Lang::useFrom(['id' => (int) ($job['owner'] ?? 0)]);
+        self::beatFor((int) ($job['owner'] ?? 0));
         $dir = self::TMP . '/gh-' . $token;
         self::rmrf($dir);
         @mkdir($dir, 0775, true);
@@ -3191,7 +3255,7 @@ final class Downloader
             logError('gh', $e->getMessage());
             self::ghFail($job, self::genericError(), $token, $act);
         } finally {
-            Store::delete('dl_busy', (string) ($job['owner'] ?? 0));
+            self::release((int) ($job['owner'] ?? 0));
             self::rmrf($dir);
         }
     }

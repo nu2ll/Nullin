@@ -79,9 +79,10 @@ final class Telegram
                 CURLOPT_POSTFIELDS     => $params,
                 CURLOPT_TIMEOUT        => $timeout,
                 CURLOPT_CONNECTTIMEOUT => 10,
-                CURLOPT_NOPROGRESS     => Http::$pulse === null,
+                CURLOPT_NOPROGRESS     => false,
                 CURLOPT_PROGRESSFUNCTION => static function (): int {
                     Http::pulse();
+                    Downloader::beat();
                     return 0;
                 },
             ]);
