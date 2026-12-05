@@ -361,7 +361,7 @@ final class Telegram
     {
         $r = $this->richPhotoUpload($chatId, $bytes, $caption, $replyTo, null);
         if ($r === null) {
-            return $this->sendPhotoBytesClassic($chatId, $bytes, (string) preg_replace('#</?(?:aside|blockquote)>#', '', str_replace(Rich::RAW, '', $caption)), $replyTo, $ai);
+            return $this->sendPhotoBytesClassic($chatId, $bytes, classicHtml($caption), $replyTo, $ai);
         }
         if ($ai) {
             AI::markMsg($chatId, $r['result']['message_id'] ?? 0);
@@ -377,7 +377,7 @@ final class Telegram
                 return (int) $r['result']['message_id'];
             }
         }
-        return $this->sendPhotoCardClassic($chatId, $bytes, (string) preg_replace('#</?(?:aside|blockquote)>#', '', str_replace(Rich::RAW, '', $caption)), $replyTo, $markup);
+        return $this->sendPhotoCardClassic($chatId, $bytes, classicHtml($caption), $replyTo, $markup);
     }
 
     /**

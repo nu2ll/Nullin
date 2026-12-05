@@ -431,10 +431,10 @@ final class GuestHandler
     {
         if ($imid !== null && $prompt !== '') {
             AnswerButtons::attachInline($imid, ['u' => $uid, 'q' => $prompt, 'a' => $text, 'h' => '', 'f' => 1, 'k' => 'img']);
-            self::edit($imid, $qid, $text, null, AnswerButtons::retryKeyboard());
+            self::edit($imid, $qid, errc($text), null, AnswerButtons::retryKeyboard());
             return;
         }
-        self::edit($imid, $qid, $text);
+        self::edit($imid, $qid, errc($text));
     }
 
     public static function image(?string $imid, ?string $qid, string $prompt, int $uid = 0): void

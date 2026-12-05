@@ -1608,7 +1608,7 @@ final class Downloader
             }
             $meta = $fmt === 'mp3' ? [] : self::videoMeta($file);
             $sent = $size > self::BOT_API_BYTES
-                ? self::uploadMtproto($job, $fmt, $file, $meta, $dir)
+                ? self::uploadMtproto($job, $fmt, $file, $meta, $dir, true)
                 : self::upload($job, $fmt, $file, $meta);
             if ($sent === null || (!empty($job['imid']) && !self::toInline($job, $sent))) {
                 if ($sent !== null && !empty($sent['msg'])) {
@@ -1962,7 +1962,7 @@ final class Downloader
                         $m    = array_filter($m, static fn($v) => $v !== null);
                     }
                     if ($i === 0 && $first) {
-                        $m += ['caption' => $cap, 'parse_mode' => 'HTML'];
+                        $m += ['caption' => classicHtml(capCard($cap)), 'parse_mode' => 'HTML'];
                     }
                     $media[]         = $m;
                     $params["f{$i}"] = new CURLFile($f, $kind === 'photo' ? 'image/jpeg' : 'video/mp4', basename($f));
@@ -1981,7 +1981,7 @@ final class Downloader
             $r = $tg->call($kind === 'photo' ? 'sendPhoto' : 'sendVideo', [
                 'chat_id'          => $chat,
                 $kind              => new CURLFile($f, $kind === 'photo' ? 'image/jpeg' : 'video/mp4', basename($f)),
-                'caption'          => $first ? $cap : null,
+                'caption'          => $first ? classicHtml(capCard($cap)) : null,
                 'parse_mode'       => 'HTML',
                 'reply_parameters' => $reply,
             ], 300);
@@ -2101,7 +2101,7 @@ final class Downloader
                 $r    = $tg->sendRichFile($chat, 'document', $f, !$ok && $i === 0 && !$items ? capCard($cap) : '', $reply['message_id'] ?? null, null, ['name' => basename($f)]) ?? $tg->call('sendDocument', [
                     'chat_id'          => $chat,
                     'document'         => new CURLFile($f, 'application/octet-stream', basename($f)),
-                    'caption'          => !$ok && $i === 0 && !$items ? $cap : null,
+                    'caption'          => !$ok && $i === 0 && !$items ? classicHtml(capCard($cap)) : null,
                     'parse_mode'       => 'HTML',
                     'reply_parameters' => $reply,
                 ], 300);
@@ -2309,7 +2309,7 @@ final class Downloader
     private static function upload(array $job, string $fmt, string $file, array $meta = []): ?array
     {
         $tg      = App::tg();
-        $caption = self::caption($job);
+        $caption = classicHtml(capCard(self::caption($job)));
         $reply   = $job['reply_to'] ? ['message_id' => (int) $job['reply_to'], 'allow_sending_without_reply' => true] : null;
         $ext     = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
@@ -2413,7 +2413,7 @@ final class Downloader
         ];
     }
 
-    private static function uploadMtproto(array $job, string $fmt, string $file, array $meta, string $dir): ?array
+    private static function uploadMtproto(array $job, string $fmt, string $file, array $meta, string $dir, bool $rich = false): ?array
     {
         if (!self::mtproto()) {
             return null;
@@ -2447,13 +2447,18 @@ final class Downloader
             'kind'         => $kind,
             'mime'         => $kind === 'audio' ? ($ext === 'mp3' ? 'audio/mpeg' : 'audio/mp4') : ($kind === 'video' ? 'video/mp4' : null),
             'thumb'        => $thumb,
-            'caption'      => self::caption($job),
+            'caption'      => classicHtml(capCard(self::caption($job))),
             'duration'     => ($meta['duration'] ?? 0) ?: $job['duration'],
             'width'        => $meta['width'] ?? 0,
             'height'       => $meta['height'] ?? 0,
             'title'        => mb_substr($job['title'], 0, 64),
             'performer'    => mb_substr($job['uploader'], 0, 64),
         ];
+        $direct = $rich && $viaStore === '' && empty($job['imid']) && $kind !== 'video';
+        if ($direct) {
+            $job2['html'] = self::mtRichHtml($kind, $kind === 'audio' ? self::audioCaptionHtml($job) : capCard(self::caption($job, true)));
+            $job2['rtl']  = Lang::is('fa');
+        }
         $last = 0.0;
         $out  = null;
         $res  = self::run(['python3', NULLINI_ROOT . '/bin/mtup.py'], self::jobTime() - 120, static function (string $line) use ($tg, $job, &$last, &$out): void {
@@ -2496,7 +2501,8 @@ final class Downloader
             }
             return ['type' => 'video', 'file_id' => $fid, 'msg' => 0];
         }
-        return ['type' => 'copy', 'chat' => $job['chat'], 'msg' => (int) $out['msg_id']];
+        // پیام ریچ مستقیم: کپی/فوروردش مطمئن نیست، پس این نوع هیچ‌وقت از کش دوباره فرستاده نمی‌شه
+        return ['type' => $direct ? 'rich' : 'copy', 'chat' => $job['chat'], 'msg' => (int) $out['msg_id']];
     }
 
     private static function toInline(array $job, array $c): bool
@@ -2529,7 +2535,7 @@ final class Downloader
         if (empty($r['ok']) && $c['type'] !== 'video') {
             $r = App::tg()->call('editMessageMedia', [
                 'inline_message_id' => $job['imid'],
-                'media'             => ['type' => $c['type'], 'media' => $c['file_id'], 'caption' => self::caption($job), 'parse_mode' => 'HTML'],
+                'media'             => ['type' => $c['type'], 'media' => $c['file_id'], 'caption' => classicHtml(capCard(self::caption($job))), 'parse_mode' => 'HTML'],
             ], 30);
         }
         if ($fwd > 0) {
@@ -2566,7 +2572,7 @@ final class Downloader
         $r = App::tg()->call($method, [
             'chat_id'          => $job['chat'],
             $c['type']         => $c['file_id'],
-            'caption'          => self::caption($job),
+            'caption'          => classicHtml(capCard(self::caption($job))),
             'parse_mode'       => 'HTML',
             'reply_parameters' => $job['reply_to'] ? ['message_id' => (int) $job['reply_to'], 'allow_sending_without_reply' => true] : null,
         ], 30);
@@ -3258,8 +3264,16 @@ final class Downloader
             . $d . "📥 <a href=\"https://t.me/{$bot}\">@{$bot}</a>";
     }
 
+    /** HTML ریچ برای فایل بزرگ: تگ فایل (id=m) + کپشن کارت. mtup.py با کلید html همین رو یه‌جا می‌فرسته. */
+    private static function mtRichHtml(string $kind, string $cap): string
+    {
+        $tag  = $kind === 'video' ? '<video src="tg://video?id=m"></video>' : ($kind === 'audio' ? '<audio src="tg://audio?id=m"></audio>' : '<tg-document src="tg://document?id=m"></tg-document>');
+        $body = str_starts_with($cap, Rich::RAW) ? substr($cap, strlen(Rich::RAW)) : '<p>' . str_replace("\n", '<br>', $cap) . '</p>';
+        return $tag . $body;
+    }
+
     /** MTProto upload (over the Bot API limit). Returns the uploaded message id, or 0 on failure. */
-    private static function ghMt(array $job, string $file, string $name, string $caption, int|string $chat, int $replyTo): int
+    private static function ghMt(array $job, string $file, string $name, string $caption, int|string $chat, int $replyTo, bool $rich = false): int
     {
         if (!self::mtproto()) {
             return 0;
@@ -3277,13 +3291,17 @@ final class Downloader
             'kind'         => 'document',
             'mime'         => null,
             'thumb'        => '',
-            'caption'      => $caption,
+            'caption'      => classicHtml(capCard($caption)),
             'duration'     => 0,
             'width'        => 0,
             'height'       => 0,
             'title'        => '',
             'performer'    => '',
         ];
+        if ($rich) {
+            $job2['html'] = self::mtRichHtml('document', capCard($caption));
+            $job2['rtl']  = Lang::is('fa');
+        }
         $out  = null;
         $last = 0.0;
         $res  = self::run(['python3', NULLINI_ROOT . '/bin/mtup.py'], self::jobTime() - 120, static function (string $line) use ($job, &$out, &$last): void {
@@ -3313,7 +3331,7 @@ final class Downloader
     {
         $e = App::tg()->call('editMessageMedia', [
             'inline_message_id' => $job['imid'],
-            'media'             => ['type' => 'document', 'media' => $fid, 'caption' => $caption, 'parse_mode' => 'HTML'],
+            'media'             => ['type' => 'document', 'media' => $fid, 'caption' => classicHtml(capCard($caption)), 'parse_mode' => 'HTML'],
         ], 30);
         if (empty($e['ok'])) {
             logWarn('gh', 'editMessageMedia (inline) failed: ' . mb_substr((string) ($e['description'] ?? ''), 0, 200));
@@ -3330,7 +3348,7 @@ final class Downloader
         $drop    = env('DL_STORE_CHAT', '') === '';
 
         if ($size > self::BOT_API_BYTES) {
-            $msg = self::ghMt($job, $file, $name, $caption, $job['chat'], $inline ? 0 : (int) ($job['reply_to'] ?? 0));
+            $msg = self::ghMt($job, $file, $name, $caption, $job['chat'], $inline ? 0 : (int) ($job['reply_to'] ?? 0), !$inline);
             if ($msg <= 0) {
                 return false;
             }
@@ -3355,7 +3373,7 @@ final class Downloader
         $r = $tg->call('sendDocument', [
             'chat_id'          => $job['chat'],
             'document'         => new CURLFile($file, 'application/octet-stream', $name),
-            'caption'          => $caption,
+            'caption'          => classicHtml(capCard($caption)),
             'parse_mode'       => 'HTML',
             'reply_parameters' => $reply,
         ], 900);

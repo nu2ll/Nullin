@@ -595,18 +595,10 @@ final class InlineHandler
             return;
         }
         $text = mb_substr($text, 0, 1000);
-        self::answer([[
-            'type'          => 'photo',
-            'id'            => 'qr_' . substr(md5($text), 0, 16),
-            'photo_url'     => Tools::qrUrl($text, 512),
-            'thumbnail_url' => Tools::qrUrl($text, 128),
-            'photo_width'   => 512,
-            'photo_height'  => 512,
-            'title'         => L('🔳 QR کد', '🔳 QR code'),
-            'description'   => mb_substr($text, 0, 60),
-            'caption'       => '🔳 <code>' . h(mb_substr($text, 0, 1000)) . '</code>',
-            'parse_mode'    => 'HTML',
-        ]], 300, false);
+        // تو نتیجه‌ی اینلاین عکسِ URL با کپشن ریچ جا نمی‌گیره؛ مثل ویکی: متنِ کادردار می‌ره و بعد از انتخاب، onChosen عکس QR (file_id) رو جاش می‌ذاره
+        $id = 'qrc_' . substr(md5($text), 0, 16);
+        Store::set('qr_pending', $id, ['t' => $text]);
+        self::answer([Ui::article($id, Tools::qrUrl($text, 128), L('🔳 QR کد', '🔳 QR code'), mb_substr($text, 0, 60), boxOnly('🔳 <code>' . h($text) . '</code>'))], 300, false);
     }
 
     private static function short(string $rest): void

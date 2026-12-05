@@ -79,7 +79,7 @@ final class Ui
         if (!$html) {
             unset($r['input_message_content']['parse_mode']);
         }
-        $keep = preg_match('/^(?:(?:fal|unit|calc|coin|pass|chess|ttt|c4|rps|math|mem|dab)$|(?:ai|tr)q_|rs_|st_|lv_|gwi_|wk_|pc_|gif_|ss_)/', $id) === 1;
+        $keep = preg_match('/^(?:(?:fal|unit|calc|coin|pass|chess|ttt|c4|rps|math|mem|dab)$|(?:ai|tr)q_|rs_|st_|lv_|gwi_|wk_|pc_|gif_|ss_|qrc_)/', $id) === 1;
         $r['input_message_content'] = Rich::inlineContent($html ? $text : h($text), $markup, $img);
         if ($keep) {
             $r['reply_markup'] = ikb([[btn('Nullin', 'noop', null)]]);
@@ -171,7 +171,7 @@ final class Ui
             L('سلام! 😄 بگو ببینم چه خبره', 'Hi! 😄 Tell me what\'s going on'),
             L('نالین در دسترسه ✅ بپرس', 'Nullin is online ✅ Ask away'),
         ];
-        return $lines[array_rand($lines)] . L("\n<i>یا از منو یکی رو انتخاب کن 👇</i>", "\n<i>or pick one from the menu 👇</i>");
+        return boxOnly($lines[array_rand($lines)] . L("\n<i>یا از منو یکی رو انتخاب کن 👇</i>", "\n<i>or pick one from the menu 👇</i>"));
     }
 
     private const PING_LINES = [

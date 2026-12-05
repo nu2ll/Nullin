@@ -138,6 +138,35 @@ async def main():
         attrs.append(types.DocumentAttributeAudio(duration=int(a.get('duration') or 0),
                                                   title=a.get('title') or None, performer=a.get('performer') or None))
 
+    if a.get('html'):
+        # Single file as ONE rich message (card caption). The upload is done once; if the rich send is
+        # refused, the same upload handle is reused for a classic send_file with the plain caption.
+        fh = await client.upload_file(a['file'], part_size_kb=512, file_name=a['name'], progress_callback=progress)
+        try:
+            th = await client.upload_file(a['thumb']) if a.get('thumb') else None
+            m = types.InputMediaUploadedDocument(
+                file=fh, mime_type=a.get('mime') or 'application/octet-stream', thumb=th, attributes=attrs,
+                force_file=a['kind'] == 'document')
+            up = await client(functions.messages.UploadMediaRequest(peer=peer, media=m))
+            files = [types.InputRichFileDocument(id='m', document=utils.get_input_document(up.document))]
+            reply = types.InputReplyToMessage(reply_to_msg_id=int(a['reply_to'])) if a.get('reply_to') else None
+            res = await client(functions.messages.SendMessageRequest(
+                peer=peer, message='', reply_to=reply,
+                rich_message=types.InputRichMessageHTML(html=a['html'], rtl=True if a.get('rtl') else None, files=files)))
+            mid = getattr(res, 'id', None)
+            if mid is None:
+                for u in getattr(res, 'updates', []):
+                    if isinstance(u, types.UpdateMessageID):
+                        mid = u.id
+                        break
+            if mid is not None:
+                emit({'ok': True, 'msg_id': mid})
+                await client.disconnect()
+                return
+        except Exception as e:
+            emit({'warn': 'rich send failed: ' + type(e).__name__ + ': ' + str(e)[:200]})
+        a['file'] = fh
+
     msg = await client.send_file(
         peer, a['file'],
         caption=a.get('caption') or '', parse_mode='html',

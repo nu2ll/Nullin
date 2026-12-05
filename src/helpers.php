@@ -228,6 +228,17 @@ function capCard(string $cap): string
     return boxOnly($c);
 }
 
+/** کارت ریچ (aside + blockquote) → کپشن کلاسیک: عنوان بولد و متن توی blockquote؛ کپشن کلاسیک <br> و <p> و <aside> نمی‌فهمه. */
+function classicHtml(string $html): string
+{
+    $h = str_starts_with($html, Rich::RAW) ? substr($html, strlen(Rich::RAW)) : $html;
+    $h = (string) preg_replace('#<aside>(.*?)</aside>#su', "$1\n", $h);
+    $h = (string) preg_replace_callback('#<blockquote>(.*?)</blockquote>#su', static fn(array $m): string => '<blockquote>' . str_replace(['<br>', '<br/>'], "\n", $m[1]) . '</blockquote>', $h);
+    $h = (string) preg_replace('#<p>(.*?)</p>#su', "$1\n", $h);
+    $h = str_replace(['<br>', '<br/>'], "\n", $h);
+    return trim((string) preg_replace('/\n{3,}/', "\n\n", $h), "\n");
+}
+
 function titled(string $text, bool $multi = false): string
 {
     if (str_starts_with($text, Rich::RAW)) {

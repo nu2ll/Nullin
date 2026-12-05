@@ -333,6 +333,25 @@ final class Tools
             . L("<i>⚠️ فقط رقم کنترل و بانک صادرکننده بررسی شده،\nنه صاحب واقعی حساب نزد بانک.</i>", "<i>⚠️ Only the check digits and the issuing bank were checked,\nnot the account's actual owner at the bank.</i>"));
     }
 
+    /** انتخاب QR توی اینلاین: عکس QR آپلود می‌شه (file_id) و پیام با کپشن کادردار ریچ می‌شه. */
+    public static function qrChosen(string $id, string $imid): void
+    {
+        $p = Store::get('qr_pending', $id);
+        if (!is_array($p) || (string) ($p['t'] ?? '') === '') {
+            return;
+        }
+        $t   = (string) $p['t'];
+        $fid = Wiki::photoId(self::qrUrl($t, 512));
+        if ($fid === null) {
+            logWarn('qr', 'photo upload failed');
+            return;
+        }
+        $r = Rich::editInlinePhoto($imid, boxOnly('🔳 <code>' . h($t) . '</code>'), $fid);
+        if (empty($r['ok'])) {
+            logWarn('qr', 'edit failed: ' . (string) ($r['description'] ?? ''));
+        }
+    }
+
     public static function qrUrl(string $text, int $size = 512): string
     {
         return 'https://api.qrserver.com/v1/create-qr-code/?' . http_build_query([
