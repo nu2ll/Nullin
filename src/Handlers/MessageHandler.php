@@ -156,7 +156,8 @@ final class MessageHandler
 
         if (is_array($msg['dice'] ?? null)) {
             App::tg()->react($msg['chat']['id'], (int) $msg['message_id'], '👾');
-            Rich::replyWithButton($msg, Ui::diceHello((string) ($msg['dice']['emoji'] ?? '🎲'), (int) ($msg['dice']['value'] ?? 0)), 'Nullin', 'noop', null);
+            $diceEmoji = (string) ($msg['dice']['emoji'] ?? '🎲');
+            Rich::replyTo($msg, card($diceEmoji, Ui::diceHello($diceEmoji, (int) ($msg['dice']['value'] ?? 0))), ikb([[btn('Nullin', 'noop', null)]]));
             return;
         }
 

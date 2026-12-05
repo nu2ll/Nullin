@@ -705,7 +705,7 @@ final class AI
             . L("\n\n<b>⏸ در استراحت</b>\n", "\n\n<b>⏸ Cooling down</b>\n") . ($cool ? implode("\n\n", $cool) : L('— هیچ‌کدوم 👌', '— none 👌'))
             . L("\n\n<b>✅ آماده (Gemini): ", "\n\n<b>✅ Ready (Gemini): ") . fa((string) max(0, $ready)) . L(' مدل', ' models') . '</b>'
             . L("\n🔎 سرچ: ", "\n🔎 Search: ") . (self::searchOn() ? L('روشن', 'on') : L('خاموش', 'off'))
-            . L("\n\n<b>🔑 وضعیت کلیدها (ریست: ", "\n\n<b>🔑 Key status (reset: ") . Jalali::time(self::quotaResetAt()) . ")</b>\n"
+            . L("\n\n<b>🔑 وضعیت کلیدها</b>\n", "\n\n<b>🔑 Key status</b>\n")
             . self::keyReport('gemini', 'Gemini', self::keys(), $all) . "\n" . self::keyReport('groq', 'Groq', FreeAI::keys('groq'), array_map(static fn($e) => 'groq:' . $e['id'], FreeAI::models('groq')))
             . "\n" . self::keyReport('giphy', 'GIPHY', Gif::keys(), ['giphy'])
             . "\n" . self::keyReport('screenshot', 'Microlink', Screenshot::keys(), ['screenshot']), true);
