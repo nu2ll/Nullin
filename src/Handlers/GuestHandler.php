@@ -83,7 +83,7 @@ final class GuestHandler
             return;
         }
         if ($link !== null) {
-            $imid = self::send($qid, boxOnly((Lang::is('en') ? '' : "\u{200F}") . L('🔎 دارم لینک ', '🔎 Checking the link ') . $link['name'] . L(' رو بررسی می‌کنم...', ' ...')));
+            $imid = self::send($qid, centerBox((Lang::is('en') ? '' : "\u{200F}") . L('🔎 دارم لینک ', '🔎 Checking the link ') . $link['name'] . L(' رو بررسی می‌کنم...', ' ...')));
             if ($imid !== null) {
                 Users::hit('guest:dl');
                 Downloader::guest($from, $link, $imid);
@@ -323,7 +323,7 @@ final class GuestHandler
                 return true;
 
             case 'sharetrace':
-                $imid = self::send($qid, boxOnly((Lang::is('en') ? '' : "\u{200F}") . L('🛡 دارم لینک رو بررسی می‌کنم…', '🛡 Checking the link…')));
+                $imid = self::send($qid, centerBox((Lang::is('en') ? '' : "\u{200F}") . L('🛡 دارم لینک رو بررسی می‌کنم…', '🛡 Checking the link…')));
                 $res  = LinkCheck::respondFull($args, LinkCheck::replyText($msg), $uid);
                 $o    = ['text' => $res['text'], 'rich' => !empty($res['rich'])];
                 if (empty($res['rich']) && !empty($res['avatar'])) {

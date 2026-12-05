@@ -381,7 +381,7 @@ final class Downloader
                 return;
             }
             $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
-            $sent = Rich::sendHtml($msg['chat']['id'], boxOnly((Lang::is('en') ? '' : "\u{200F}") . L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
+            $sent = Rich::sendHtml($msg['chat']['id'], centerBox((Lang::is('en') ? '' : "\u{200F}") . L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
             $mid  = (int) ($sent['result']['message_id'] ?? 0);
             if ($mid) {
                 self::ghPrepare(['chat' => $msg['chat']['id'], 'card' => $mid, 'imid' => null], $link, $uid, (int) $msg['message_id']);
@@ -393,7 +393,7 @@ final class Downloader
             return;
         }
         $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
-        $sent = Rich::sendHtml($msg['chat']['id'], boxOnly((Lang::is('en') ? '' : "\u{200F}") . L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
+        $sent = Rich::sendHtml($msg['chat']['id'], centerBox((Lang::is('en') ? '' : "\u{200F}") . L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
         $mid  = (int) ($sent['result']['message_id'] ?? 0);
         if (!$mid) {
             return;
