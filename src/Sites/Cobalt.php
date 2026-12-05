@@ -55,6 +55,10 @@ final class Cobalt
             return null;
         }
         $kinds = array_column($items, 'kind');
+        // Cobalt sometimes answers a reel with just its cover image: that is a failure, not a photo post.
+        if (preg_match('#^/(?:[\w.]+/)?(?:reels?|tv)/[\w-]+/?$#i', (string) parse_url($url, PHP_URL_PATH)) === 1 && !in_array('v', $kinds, true)) {
+            return null;
+        }
         $thumb = '';
         foreach ($items as $it) {
             if (preg_match('#^https://#', (string) $it['thumb'])) {
@@ -88,6 +92,10 @@ final class Cobalt
         if ($items === null || $items === [] || (count($items) !== 1 && !$first)) {
             return false;
         }
+        // A video/audio download must never end up saving a cover image: let yt-dlp try instead.
+        if (!$audio && $items[0]['kind'] === 'p') {
+            return false;
+        }
         $items = [$items[0]];
         @mkdir($dir, 0775, true);
         $file = self::save($items[0]['url'], $dir . '/cobalt', $limit, $audio ? 'mp3' : ($items[0]['kind'] === 'p' ? 'jpg' : 'mp4'));
@@ -119,6 +127,9 @@ final class Cobalt
 
     public static function photos(string $url, int $max): array
     {
+        if (preg_match('#^/(?:[\w.]+/)?(?:reels?|tv)/[\w-]+/?$#i', (string) parse_url($url, PHP_URL_PATH)) === 1) {
+            return ['files' => [], 'total' => 0];
+        }
         $items = self::resolve($url);
         if ($items === null) {
             return ['files' => [], 'total' => 0];
@@ -188,26 +199,6 @@ final class Cobalt
         }
         logWarn('dl', 'cobalt: status=' . $status . ' code=' . (string) ($j['error']['code'] ?? '-') . ' http=' . $r['code']);
         return null;
-    }
-
-    /** Independent video check from the page's own og: tags (used when yt-dlp / gallery-dl could not see a video). */
-    public static function looksVideo(string $url): bool
-    {
-        $r = Http::request('GET', $url, [
-            'timeout'         => 10,
-            'connect_timeout' => 5,
-            'max_bytes'       => 800000,
-            'headers'         => ['User-Agent: facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'Accept: text/html'],
-        ]);
-        $html = (string) ($r['body'] ?? '');
-        if ($r['code'] !== 200 || $html === '') {
-            return false;
-        }
-        $m    = self::metas($html);
-        $type = strtolower((string) ($m['og:type'] ?? ''));
-        $yes  = !empty($m['og:video']) || !empty($m['og:video:url']) || !empty($m['og:video:secure_url']) || str_contains($type, 'video');
-        logInfo('dl', 'page video check: ' . ($yes ? 'video' : 'no video'));
-        return $yes;
     }
 
     private static function page(string $url): array

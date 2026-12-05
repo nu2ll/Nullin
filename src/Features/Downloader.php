@@ -561,15 +561,8 @@ final class Downloader
             && ($msg !== null ? Photos::deliver($msg, $link, (int) $t['card'], $expect) : Photos::inline($link, (string) $t['imid'], $t['chat'], $uid, $expect));
 
         $multi = $sp === null && in_array($link['site'], self::MULTI, true);
-        // An Instagram reel / IGTV link is always a video: if the probes fail to see one, showing its cover as a "photo" is wrong.
-        $isReel = $link['site'] === 'instagram' && preg_match('#^/(?:[\w.]+/)?(?:reels?|tv)/[\w-]+/?$#i', (string) parse_url($link['url'], PHP_URL_PATH)) === 1;
         $api   = $sp === null && Cobalt::enabled($link['site']) ? Cobalt::probe($link['url']) : null;
         $ks    = $api !== null ? $api['kinds'] : ($sp === null && GalleryDl::supports($link['site']) ? GalleryDl::kinds($link['url']) : []);
-        // A /p/ link can still be a video (e.g. a reel shared as a post) that yt-dlp / gallery-dl failed to see: ask the page itself.
-        if (!$isReel && $sp === null && $link['site'] === 'instagram' && !in_array('v', $ks, true) && Cobalt::looksVideo($link['url'])) {
-            $isReel = true;
-            $ks     = [];
-        }
         $vurls = [];
         $pin   = $link['url'];
         if ($link['site'] === 'pinterest' && in_array('v', $ks, true)) {
@@ -589,15 +582,12 @@ final class Downloader
             $p = ['info' => ['count' => count($ks), 'kinds' => $ks, 'title' => '', 'webpage_url' => $link['url']]];
         }
         if (isset($p['error'])) {
-            if (!empty($p['fatal']) || $isReel || !$photos()) {
+            if (!empty($p['fatal']) || !$photos()) {
                 self::showErr($t, $p['error']);
             }
             return;
         }
         $info = $p['info'];
-        if ($isReel && !in_array('v', (array) ($info['kinds'] ?? []), true)) {
-            unset($info['kinds']);
-        }
         if ($vurls !== []) {
             $info['vurls'] = $vurls;
         }
@@ -614,9 +604,6 @@ final class Downloader
         }
         $count = (int) ($info['count'] ?? 1);
         $vid   = $ks !== [] ? in_array('v', $ks, true) : self::hasVideo($info);
-        if ($isReel && !$vid) {
-            $vid = true;
-        }
         logInfo('dl', "probe {$link['site']}: count={$count} kinds=" . implode('', (array) ($info['kinds'] ?? [])) . ' video=' . ($vid ? '1' : '0') . ' multi=' . ($multi ? '1' : '0') . ' src=' . ($api !== null ? 'cobalt' : ($ks !== [] ? 'gallery-dl' : 'yt-dlp')));
         if ($multi && $count > 1 && (in_array('v', (array) ($info['kinds'] ?? []), true) || !Photos::supports($link['site']))) {
             $token = self::newJob($link, $info, $uid, $t['chat'], (int) $t['card'], $replyTo, $t['imid'] ?? null, $count);
@@ -651,7 +638,7 @@ final class Downloader
             return;
         }
 
-        $hasVideo = self::SITES[$link['site']][2] && (self::hasVideo($info) || $vurls !== [] || $isReel);
+        $hasVideo = self::SITES[$link['site']][2] && (self::hasVideo($info) || $vurls !== []);
         $token    = self::newJob($link, $info, $uid, $t['chat'], (int) $t['card'], $replyTo, $t['imid']);
         if (self::$preset !== null && $sp === null) {
             $want = self::$preset;
@@ -2084,8 +2071,8 @@ final class Downloader
         $items   = [];
         $big     = [];
         $skipped = 0;
-        // Items the post has minus files we actually got (photo or video): these vanished silently before.
-        $missing = max(0, min($total, self::ALBUM_MAX) - count(self::albumFiles($dir)));
+        // Only when the probe gave a per-item list: items it listed minus files we actually got.
+        $missing = $kinds !== [] ? max(0, min(count($kinds), self::ALBUM_MAX) - count(self::albumFiles($dir))) : 0;
         foreach (self::albumFiles($dir) as [$kind, $f]) {
             $size = (int) filesize($f);
             if ($size > $limit) {
