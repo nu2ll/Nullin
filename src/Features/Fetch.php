@@ -393,7 +393,7 @@ final class Fetch
         $ok  = false;
         try {
             if (count($files) === 1) {
-                $ok = $tg->sendPhotoCard($chat, (string) file_get_contents($files[0]), $cap, (int) $msg['message_id'], self::sourceKb(array_values($srcs))) !== null;
+                $ok = $tg->sendPhotoCard($chat, (string) file_get_contents($files[0]), boxOnly($cap), (int) $msg['message_id'], self::sourceKb(array_values($srcs))) !== null;
             } else {
                 $ok = self::slideshow($msg, $q, $files, $srcs);
             }
@@ -421,7 +421,7 @@ final class Fetch
                 $imgs    .= '<img src="tg://photo?id=p' . $i . '"/>';
                 $slides[] = ['id' => 'p' . $i, 'kind' => 'photo', 'file' => $f, 'name' => 'img' . $i . '.jpg'];
             }
-            $html = '<tg-slideshow>' . $imgs . '<figcaption>🖼 ' . h(mb_substr($q, 0, 100)) . '</figcaption></tg-slideshow>'
+            $html = '<tg-slideshow>' . $imgs . '</tg-slideshow><blockquote>🖼 ' . h(mb_substr($q, 0, 100)) . '</blockquote>'
                   . Rich::buttonsHtml(self::sourceKb(array_values($srcs)));
             return Downloader::mtSlideshow((int) $msg['chat']['id'], (int) $msg['message_id'], $slides, $html);
         }
@@ -445,7 +445,7 @@ final class Fetch
             return false;
         }
         $n    = count($media);
-        $html = '<tg-slideshow>' . $imgs . '<figcaption>🖼 ' . h(mb_substr($q, 0, 100)) . '</figcaption></tg-slideshow>'
+        $html = '<tg-slideshow>' . $imgs . '</tg-slideshow><blockquote>🖼 ' . h(mb_substr($q, 0, 100)) . '</blockquote>'
               . Rich::buttonsHtml(self::sourceKb(array_values($srcs)));
         $r = $tg->call('sendRichMessage', [
             'chat_id'          => $msg['chat']['id'],

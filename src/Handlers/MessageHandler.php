@@ -457,7 +457,7 @@ final class MessageHandler
                     return false;
                 }
                 $r = Backup::push('manual');
-                Rich::replyTo($msg, str_starts_with($r, 'ok') ? L('✅ بکاپ تو گیت‌هاب ذخیره شد.', '✅ Backup saved to GitHub.') : L("❌ بکاپ نشد.\n<code>", "❌ Backup failed.\n<code>") . h($r) . '</code>');
+                Rich::replyTo($msg, str_starts_with($r, 'ok') ? boxOnly(L('✅ بکاپ تو گیت‌هاب ذخیره شد.', '✅ Backup saved to GitHub.')) : errc(L("❌ بکاپ نشد.\n<code>", "❌ Backup failed.\n<code>") . h($r) . '</code>'));
                 return true;
 
             case 'cookies':
@@ -506,9 +506,9 @@ final class MessageHandler
                 $row = ($r && (int) $r['id'] === $tid) ? ['name' => userName($r), 'username' => $r['username'] ?? null] : Db::row('SELECT name, username FROM users WHERE id = ?', [$tid]);
                 $who = userTag($tid, (string) ($row['name'] ?? ''), $row['username'] ?? null);
                 if ($cmd === 'ban') {
-                    Rich::replyTo($msg, Ban::add($tid, (int) $from['id']) ? L("کاربر {$who} از ربات نالین بن شد.", "User {$who} was banned from Nullin.") : L('🙅 ادمین رو نمی‌شه بن کرد.', '🙅 Admins can\'t be banned.'));
+                    Rich::replyTo($msg, boxOnly(Ban::add($tid, (int) $from['id']) ? L("کاربر {$who} از ربات نالین بن شد.", "User {$who} was banned from Nullin.") : L('🙅 ادمین رو نمی‌شه بن کرد.', '🙅 Admins can\'t be banned.')));
                 } else {
-                    Rich::replyTo($msg, Ban::remove($tid) ? L("کاربر {$who} از ربات نالین آنبن شد.", "User {$who} was unbanned from Nullin.") : L('این کاربر بن نبود.', 'This user wasn\'t banned.'));
+                    Rich::replyTo($msg, boxOnly(Ban::remove($tid) ? L("کاربر {$who} از ربات نالین آنبن شد.", "User {$who} was unbanned from Nullin.") : L('این کاربر بن نبود.', 'This user wasn\'t banned.')));
                 }
                 return true;
 

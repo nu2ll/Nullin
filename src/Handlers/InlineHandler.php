@@ -128,7 +128,7 @@ final class InlineHandler
 
     private static function fail(string $id, string $title, string $desc, string $text): void
     {
-        self::answer([Ui::article($id, 'warn', $title, $desc, $text)]);
+        self::answer([Ui::article($id, 'warn', $title, $desc, errc($text))]);
     }
 
     private static function deferred(string $kind, string $q): void
@@ -149,7 +149,7 @@ final class InlineHandler
             $isAi ? 'ai' : 'translate',
             $isAi ? L('🧠 بپرس از نالین', '🧠 Ask Nullin') : L('🌐 ترجمه کن', '🌐 Translate'),
             mb_substr($q, 0, 80),
-            $isAi ? "{$head}⏳ {$wait}" : titled("{$head}\n\n⏳ {$wait}"),
+            $isAi ? Rich::RAW . $head . '<blockquote>⏳ ' . $wait . '</blockquote>' : titled("{$head}\n\n⏳ {$wait}"),
             ikb([[btn(L('⏳ صبر کن...', '⏳ Wait...'), 'noop', null)]])
         );
     }

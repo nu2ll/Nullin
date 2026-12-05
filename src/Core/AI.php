@@ -19,6 +19,12 @@ final class AI
     public const FAIL_TEXT = '😕 الان مغزم هنگ کرده، یه‌کم دیگه دوباره بپرس.';
     const FAIL_TEXT_EN = '😕 My brain just froze, ask again in a bit.';
 
+    public static function isFail(string $text): bool
+    {
+        $t = trim($text);
+        return $t === self::FAIL_TEXT || $t === self::FAIL_TEXT_EN;
+    }
+
     public const WAIT = 20;
     public const DAILY_LIMIT = 20;
 

@@ -142,7 +142,7 @@ final class Clock
     {
         $r = self::resolve($place);
         if ($r === null) {
-            return L('❌ جایی به اسم «', '❌ I couldn’t find a place named “') . h($place) . L('» پیدا نکردم.', '”.');
+            return errc(L('❌ جایی به اسم «', '❌ I couldn’t find a place named “') . h($place) . L('» پیدا نکردم.', '”.'));
         }
         [$zone, $label] = $r;
         $now = time();

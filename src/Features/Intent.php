@@ -153,7 +153,7 @@ final class Intent
                 }
                 $p = Wiki::first($arg);
                 if ($p === null) {
-                    return ['text' => L('📖 تو ویکی‌پدیا چیزی درباره‌ی «' . h(mb_substr($arg, 0, 80)) . '» پیدا نکردم.', '📖 I couldn’t find anything about “' . h(mb_substr($arg, 0, 80)) . '” on Wikipedia.')];
+                    return ['text' => errc(L('📖 تو ویکی‌پدیا چیزی درباره‌ی «' . h(mb_substr($arg, 0, 80)) . '» پیدا نکردم.', '📖 I couldn’t find anything about “' . h(mb_substr($arg, 0, 80)) . '” on Wikipedia.'))];
                 }
                 Users::hit('wiki');
                 return ['text' => Wiki::text($p), 'kb' => Wiki::keyboard($p), 'preview' => ['url' => $p['url'], 'prefer_small_media' => true], 'img' => ($p['thumb'] ?? '') !== '' ? $p['thumb'] : null];
@@ -161,9 +161,9 @@ final class Intent
             case 'weather':
                 $d = $arg !== '' ? Weather::fetch($arg) : null;
                 if ($d === null) {
-                    return ['text' => $arg === ''
+                    return ['text' => errc($arg === ''
                         ? L("🌦 اسم شهر رو هم بگو؛\nمثلاً «هوای تهران چطوره؟»", "🌦 Tell me the city too;\nfor example “what’s the weather in London?”")
-                        : L('❌ جایی به اسم «' . h($arg) . '» پیدا نکردم.', '❌ I couldn’t find a place called “' . h($arg) . '”.')];
+                        : L('❌ جایی به اسم «' . h($arg) . '» پیدا نکردم.', '❌ I couldn’t find a place called “' . h($arg) . '”.'))];
                 }
                 $hash = substr(md5(mb_strtolower($arg)), 0, 16);
                 Store::set('weather_pending', $hash, $arg);
@@ -176,7 +176,7 @@ final class Intent
                 return $arg === '' ? null : ['text' => Fonts::listText($arg)];
 
             case 'qr':
-                return $arg === '' ? null : ['photo' => Tools::qrUrl($arg, 512), 'text' => '🔳 <code>' . h(mb_substr($arg, 0, 1000)) . '</code>'];
+                return $arg === '' ? null : ['photo' => Tools::qrUrl($arg, 512), 'text' => boxOnly('🔳 <code>' . h(mb_substr($arg, 0, 1000)) . '</code>')];
 
             case 'short':
                 $url = ShortLink::extract($arg) ?? ShortLink::extract(trim($reply));
@@ -185,7 +185,7 @@ final class Intent
                 }
                 $short = ShortLink::shorten($url);
                 if ($short === null) {
-                    return ['text' => L('❌ الان نتونستم این لینک رو کوتاه کنم؛ چند لحظه‌ی دیگه دوباره امتحان کن.', '❌ I couldn’t shorten this link right now; please try again in a moment.')];
+                    return ['text' => errc(L('❌ الان نتونستم این لینک رو کوتاه کنم؛ چند لحظه‌ی دیگه دوباره امتحان کن.', '❌ I couldn’t shorten this link right now; please try again in a moment.'))];
                 }
                 return ['text' => ShortLink::text($short, $url), 'kb' => ShortLink::keyboard($short)];
 
@@ -210,15 +210,15 @@ final class Intent
 
             case 'nid':
                 $code = Tools::normalizeNid($arg);
-                return $code === null ? ['text' => L('🪪 یه کد ملی ۱۰ رقمی بفرست تا چکش کنم.', '🪪 Send a 10-digit national ID code and I’ll check it.')] : ['text' => Tools::nidText($code)];
+                return $code === null ? ['text' => errc(L('🪪 یه کد ملی ۱۰ رقمی بفرست تا چکش کنم.', '🪪 Send a 10-digit national ID code and I’ll check it.'))] : ['text' => Tools::nidText($code)];
 
             case 'card':
                 $code = Tools::normalizeCard($arg);
-                return $code === null ? ['text' => L('💳 یه شماره کارت ۱۶ رقمی بفرست تا چکش کنم.', '💳 Send a 16-digit card number and I’ll check it.')] : ['text' => Tools::cardText($code)];
+                return $code === null ? ['text' => errc(L('💳 یه شماره کارت ۱۶ رقمی بفرست تا چکش کنم.', '💳 Send a 16-digit card number and I’ll check it.'))] : ['text' => Tools::cardText($code)];
 
             case 'sheba':
                 $code = Tools::normalizeSheba($arg);
-                return $code === null ? ['text' => L('🏧 یه شماره شبا بفرست تا چکش کنم.', '🏧 Send an IBAN (Sheba) and I’ll check it.')] : ['text' => Tools::shebaText($code)];
+                return $code === null ? ['text' => errc(L('🏧 یه شماره شبا بفرست تا چکش کنم.', '🏧 Send an IBAN (Sheba) and I’ll check it.'))] : ['text' => Tools::shebaText($code)];
 
             case 'search':
                 if (mb_strlen($arg) < 2) {
@@ -236,7 +236,7 @@ final class Intent
             case 'love':
                 [$a, $b] = array_map('trim', explode('|', $arg, 2)) + [1 => ''];
                 if ($a === '' || $b === '') {
-                    return ['text' => L("💘 اسم دو نفر رو بگو؛\nمثلاً «درصد عشق علی و سارا چنده؟»", "💘 Give me two names;\nfor example “what’s the love percentage for Ali and Sara?”")];
+                    return ['text' => errc(L("💘 اسم دو نفر رو بگو؛\nمثلاً «درصد عشق علی و سارا چنده؟»", "💘 Give me two names;\nfor example “what’s the love percentage for Ali and Sara?”"))];
                 }
                 $ra = UserInfo::resolve($a);
                 $rb = UserInfo::resolve($b);
@@ -249,10 +249,10 @@ final class Intent
                     return null;
                 }
                 if ($t !== null && Roast::busy((int) ($msg['from']['id'] ?? 0))) {
-                    return ['text' => L("یه‌کم دیگه بیا 😅\n⏳ هر دقیقه فقط یه روست!", "Come back in a bit 😅\n⏳ Only one roast per minute!"), 'rich' => true];
+                    return ['text' => errc(L("یه‌کم دیگه بیا 😅\n⏳ هر دقیقه فقط یه روست!", "Come back in a bit 😅\n⏳ Only one roast per minute!")), 'rich' => true];
                 }
                 if ($t === null) {
-                    return ['text' => L("🤷 این آدم رو پیدا نکردم؛\nآیدی عددی یا یوزرنیمش رو درست بنویس.", "🤷 I couldn’t find this person;\nwrite their numeric id or username correctly.")];
+                    return ['text' => errc(L("🤷 این آدم رو پیدا نکردم؛\nآیدی عددی یا یوزرنیمش رو درست بنویس.", "🤷 I couldn’t find this person;\nwrite their numeric id or username correctly."))];
                 }
                 $t['request'] = trim((string) ($msg['text'] ?? $msg['caption'] ?? ''));
                 $live = App::cfg('ai_stream', true) ? new LiveReply($msg, $imid, Roast::head($t), false) : null;
@@ -269,7 +269,7 @@ final class Intent
                 return Screenshot::output($arg);
 
             case 'giveaway':
-                return $guest ? ['text' => L("🎁 قرعه‌کشی رو تو پیوی من بساز 👇", "🎁 Create the giveaway in my private chat 👇"), 'kb' => ikb([[urlBtn(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), "https://t.me/{$bot}?start=giveaway", 'success')]])] : null;
+                return $guest ? ['text' => boxOnly(L("🎁 قرعه‌کشی رو تو پیوی من بساز 👇", "🎁 Create the giveaway in my private chat 👇")), 'kb' => ikb([[urlBtn(L('🎁 ساخت قرعه‌کشی', '🎁 Create giveaway'), "https://t.me/{$bot}?start=giveaway", 'success')]])] : null;
         }
         return null;
     }

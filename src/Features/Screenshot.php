@@ -178,7 +178,7 @@ final class Screenshot
 
     public static function wait(): string
     {
-        return L('📸 دارم عکس می‌گیرم…', '📸 Taking the screenshot…');
+        return boxOnly(L('📸 دارم عکس می‌گیرم…', '📸 Taking the screenshot…'));
     }
 
     private static function caption(array $p): string

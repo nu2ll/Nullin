@@ -323,7 +323,7 @@ final class Gif
             );
             // The reply_markup placeholder above is what makes the message editable;
             // keep the rich body free of a second, useless Nullin button.
-            $item['input_message_content'] = Rich::inlineContent($wait, null);
+            $item['input_message_content'] = Rich::inlineContent(boxOnly($wait), null);
             $results[] = $item;
         }
         $next = $offset + self::PAGE;

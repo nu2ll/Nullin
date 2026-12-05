@@ -381,7 +381,7 @@ final class Downloader
                 return;
             }
             $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
-            $sent = Rich::sendHtml($msg['chat']['id'], L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...'), (int) $msg['message_id']);
+            $sent = Rich::sendHtml($msg['chat']['id'], boxOnly(L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
             $mid  = (int) ($sent['result']['message_id'] ?? 0);
             if ($mid) {
                 self::ghPrepare(['chat' => $msg['chat']['id'], 'card' => $mid, 'imid' => null], $link, $uid, (int) $msg['message_id']);
@@ -393,7 +393,7 @@ final class Downloader
             return;
         }
         $tg->react($msg['chat']['id'], (int) $msg['message_id'], '👍');
-        $sent = Rich::sendHtml($msg['chat']['id'], L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...'), (int) $msg['message_id']);
+        $sent = Rich::sendHtml($msg['chat']['id'], boxOnly(L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
         $mid  = (int) ($sent['result']['message_id'] ?? 0);
         if (!$mid) {
             return;
@@ -1745,7 +1745,7 @@ final class Downloader
         if (!$media) {
             return false;
         }
-        $body = '<tg-slideshow>' . $html . '</tg-slideshow>' . ($cap !== '' ? '<p>' . str_replace("\n", '<br>', $cap) . '</p>' : '');
+        $body = '<tg-slideshow>' . $html . '</tg-slideshow>' . capHtml($cap);
         $r = $tg->call('sendRichMessage', [
             'chat_id'          => $chat,
             'rich_message'     => ['html' => $body, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : []),
@@ -1797,7 +1797,7 @@ final class Downloader
             if (count($media) < 2) {
                 return false;
             }
-            $body = '<tg-slideshow>' . $html . '</tg-slideshow>' . ($cap !== '' ? '<p>' . str_replace("\n", '<br>', $cap) . '</p>' : '') . Rich::buttonsHtml($kb);
+            $body = '<tg-slideshow>' . $html . '</tg-slideshow>' . capHtml($cap) . Rich::buttonsHtml($kb);
             $r    = Rich::editInlineSlideshow($imid, $body, $media);
             if (empty($r['ok'])) {
                 logWarn('dl', 'guest slideshow (' . count($media) . ' items) refused: ' . mb_substr((string) ($r['description'] ?? 'no response'), 0, 200));
@@ -1805,7 +1805,7 @@ final class Downloader
             return !empty($r['ok']);
         }
         [$kind, $id] = $first;
-        $r = $kind === 'video' ? Rich::editInlineVideo($imid, asCard($cap), $id, $kb) : Rich::editInlinePhoto($imid, asCard($cap), $id, $kb, false);
+        $r = $kind === 'video' ? Rich::editInlineVideo($imid, capCard($cap), $id, $kb) : Rich::editInlinePhoto($imid, capCard($cap), $id, $kb, false);
         return !empty($r['ok']);
     }
 
@@ -1859,7 +1859,7 @@ final class Downloader
             }
             $slides[] = $sl;
         }
-        $html = '<tg-slideshow>' . $html . '</tg-slideshow>' . ($cap !== '' ? '<p>' . str_replace("\n", '<br>', $cap) . '</p>' : '');
+        $html = '<tg-slideshow>' . $html . '</tg-slideshow>' . capHtml($cap);
         $last = 0.0;
         $ok   = self::mtSlideshow((int) $job['chat'], $job['reply_to'] ? (int) $job['reply_to'] : 0, $slides, $html, static function (array $j) use ($job, &$last): void {
             if (isset($j['p'], $j['t']) && microtime(true) - $last >= 3.5) {
@@ -2098,7 +2098,7 @@ final class Downloader
             if ($size > self::BOT_API_BYTES) {
                 $sent = self::uploadMtproto($job, 'hd', $f, $kind === 'video' ? self::videoMeta($f) : [], $dir);
             } else {
-                $r    = $tg->sendRichFile($chat, 'document', $f, !$ok && $i === 0 && !$items ? $cap : '', $reply['message_id'] ?? null, null, ['name' => basename($f)]) ?? $tg->call('sendDocument', [
+                $r    = $tg->sendRichFile($chat, 'document', $f, !$ok && $i === 0 && !$items ? capCard($cap) : '', $reply['message_id'] ?? null, null, ['name' => basename($f)]) ?? $tg->call('sendDocument', [
                     'chat_id'          => $chat,
                     'document'         => new CURLFile($f, 'application/octet-stream', basename($f)),
                     'caption'          => !$ok && $i === 0 && !$items ? $cap : null,
@@ -2118,7 +2118,7 @@ final class Downloader
             return;
         }
         if ($skipped > 0) {
-            Rich::send($chat, '📦 ' . fa((string) $skipped) . L(' تا از فایل‌ها از سقف حجم (', ' of the files exceeded the size limit (') . self::limitText() . L(') بیشتر بود یا آپلودشون نشد.', ') or failed to upload.'), null, isset($reply['message_id']) ? (int) $reply['message_id'] : null);
+            Rich::send($chat, errc('📦 ' . fa((string) $skipped) . L(' تا از فایل‌ها از سقف حجم (', ' of the files exceeded the size limit (') . self::limitText() . L(') بیشتر بود یا آپلودشون نشد.', ') or failed to upload.')), null, isset($reply['message_id']) ? (int) $reply['message_id'] : null);
         }
         self::charge((int) $job['owner']);
         Users::hit('dl:' . $job['site'] . ':album');
@@ -2363,7 +2363,7 @@ final class Downloader
             if (env('DL_STORE_CHAT', '') === '' && !empty($r['result']['message_id'])) {
                 $tg->call('deleteMessage', ['chat_id' => $viaStore, 'message_id' => (int) $r['result']['message_id']], 8);
             }
-            $rr = Rich::sendVideo($job['chat'], asCard(self::caption($job, true)), (string) $id, $job['reply_to'] ? (int) $job['reply_to'] : null);
+            $rr = Rich::sendVideo($job['chat'], capCard(self::caption($job, true)), (string) $id, $job['reply_to'] ? (int) $job['reply_to'] : null);
             if (empty($rr['ok'])) {
                 logWarn('dl', 'rich video send failed: ' . (string) ($rr['description'] ?? ''));
                 return null;
@@ -2489,7 +2489,7 @@ final class Downloader
                 logError('dl', 'mtproto video: no file_id after forward');
                 return null;
             }
-            $rr = Rich::sendVideo($job['chat'], asCard(self::caption($job, true)), $fid, $job['reply_to'] ? (int) $job['reply_to'] : null);
+            $rr = Rich::sendVideo($job['chat'], capCard(self::caption($job, true)), $fid, $job['reply_to'] ? (int) $job['reply_to'] : null);
             if (empty($rr['ok'])) {
                 logWarn('dl', 'rich video send failed: ' . (string) ($rr['description'] ?? ''));
                 return null;
@@ -2521,7 +2521,7 @@ final class Downloader
             return false;
         }
         $r = $c['type'] === 'video'
-            ? Rich::editInlineVideo((string) $job['imid'], asCard(self::caption($job, true)), (string) $c['file_id'])
+            ? Rich::editInlineVideo((string) $job['imid'], capCard(self::caption($job, true)), (string) $c['file_id'])
             : null;
         if ($c['type'] === 'audio') {
             $r = Rich::editInlineAudio((string) $job['imid'], self::audioCaptionHtml($job), (string) $c['file_id']);
@@ -2554,7 +2554,7 @@ final class Downloader
             return false;
         }
         if ($c['type'] === 'video') {
-            $r = Rich::sendVideo($job['chat'], asCard(self::caption($job, true)), (string) $c['file_id'], $job['reply_to'] ? (int) $job['reply_to'] : null);
+            $r = Rich::sendVideo($job['chat'], capCard(self::caption($job, true)), (string) $c['file_id'], $job['reply_to'] ? (int) $job['reply_to'] : null);
             return !empty($r['ok']);
         }
         if ($c['type'] === 'audio') {
@@ -2837,7 +2837,8 @@ final class Downloader
     /** کپشن موزیک برای ریچ‌مسیج (HTML با <br>، آیکون 🎵 به‌جای 🎬). */
     private static function audioCaptionHtml(array $job): string
     {
-        return str_replace("\n", '<br>', preg_replace('/🎬/u', '🎵', self::caption($job), 1) ?? self::caption($job));
+        $c = capCard(preg_replace('/🎬/u', '🎵', self::caption($job), 1) ?? self::caption($job));
+        return str_starts_with($c, Rich::RAW) ? $c : str_replace("\n", '<br>', $c);
     }
 
     private static function fileName(array $job, string $ext): string

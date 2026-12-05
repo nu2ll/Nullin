@@ -259,7 +259,7 @@ final class Giveaway
             return;
         }
         $bot = App::botUsername();
-        Rich::replyTo($msg, L("🎁 برای تنظیم قرعه‌کشی بیا پیوی 👇", "🎁 Come to my private chat to set up the giveaway 👇"), ikb([[urlBtn(L('⚙️ تنظیم قرعه‌کشی', '⚙️ Set up giveaway'), "https://t.me/{$bot}?start=gw_" . $msg['chat']['id'], 'success')]]));
+        Rich::replyTo($msg, boxOnly(L("🎁 برای تنظیم قرعه‌کشی بیا پیوی 👇", "🎁 Come to my private chat to set up the giveaway 👇")), ikb([[urlBtn(L('⚙️ تنظیم قرعه‌کشی', '⚙️ Set up giveaway'), "https://t.me/{$bot}?start=gw_" . $msg['chat']['id'], 'success')]]));
     }
 
     public static function clear(int $uid): void

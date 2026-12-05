@@ -377,7 +377,7 @@ final class Telegram
                 return (int) $r['result']['message_id'];
             }
         }
-        return $this->sendPhotoCardClassic($chatId, $bytes, $caption, $replyTo, $markup);
+        return $this->sendPhotoCardClassic($chatId, $bytes, (string) preg_replace('#</?(?:aside|blockquote)>#', '', str_replace(Rich::RAW, '', $caption)), $replyTo, $markup);
     }
 
     /**
@@ -414,7 +414,9 @@ final class Telegram
         $tag  = $type === 'document'
             ? '<tg-document src="tg://document?id=m"></tg-document>'
             : '<audio src="tg://audio?id=m"></audio>';
-        $body = $html !== '' ? '<figure>' . $tag . '<figcaption>' . $html . '</figcaption></figure>' : $tag;
+        $body = $html === '' ? $tag : (str_starts_with($html, Rich::RAW)
+            ? $tag . substr($html, strlen(Rich::RAW))
+            : '<figure>' . $tag . '<figcaption>' . $html . '</figcaption></figure>');
         $params['rich_message'] = [
             'html'  => $body . Rich::buttonsHtml($kb),
             'media' => [['id' => 'm', 'media' => $m]],

@@ -74,7 +74,7 @@ final class Business
         ]);
         if ($on && $first && Switches::on('business')) {
             Lang::set(Lang::forUser((array) $c['user']));
-            Rich::sendHtml((int) ($c['user_chat_id'] ?? $uid), L("🎉 به اکانتت وصل شدم!\nبرای شروع، کلید گروکت رو ثبت کن.", "🎉 I’m connected to your account!\nTo get started, add your Groq key."), null, ikb([[btn(L('⚙️ پنل منشی', '⚙️ Assistant panel'), 'bz:menu', 'success')]]));
+            Rich::sendHtml((int) ($c['user_chat_id'] ?? $uid), asCard(L("🎉 به اکانتت وصل شدم!\nبرای شروع، کلید گروکت رو ثبت کن.", "🎉 I’m connected to your account!\nTo get started, add your Groq key.")), null, ikb([[btn(L('⚙️ پنل منشی', '⚙️ Assistant panel'), 'bz:menu', 'success')]]));
         }
     }
 

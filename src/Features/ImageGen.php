@@ -123,7 +123,7 @@ final class ImageGen
 
     private static function status(array $msg): ?int
     {
-        $r = Rich::replyTo($msg, (Lang::is('en') ? LiveReply::DRAWING_EN : LiveReply::DRAWING));
+        $r = Rich::replyTo($msg, boxOnly(Lang::is('en') ? LiveReply::DRAWING_EN : LiveReply::DRAWING));
         return isset($r['result']['message_id']) ? (int) $r['result']['message_id'] : null;
     }
 

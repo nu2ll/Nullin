@@ -436,7 +436,12 @@ final class Assistant
 
     private static function send(array $msg, string $answer): int
     {
-        $rid = Rich::reply($msg, $answer);
+        if (AI::isFail($answer)) {
+            $r   = Rich::notice($msg, errc(h($answer)));
+            $rid = isset($r['result']['message_id']) ? (int) $r['result']['message_id'] : null;
+        } else {
+            $rid = Rich::reply($msg, $answer);
+        }
         if ($rid === null) {
             return 0;
         }

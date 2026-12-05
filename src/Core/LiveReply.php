@@ -271,7 +271,7 @@ final class LiveReply
         $this->quiet = true;
         $r = $tg->call('sendRichMessage', [
             'chat_id'          => $this->msg['chat']['id'],
-            'rich_message'     => ['html' => '<p>' . h($this->frame(0)) . '</p>'],
+            'rich_message'     => ['html' => self::bare($this->frame(0))],
             'reply_parameters' => ['message_id' => $this->msg['message_id'], 'allow_sending_without_reply' => true],
         ], 10);
         if (empty($r['ok']) || !isset($r['result']['message_id'])) {
@@ -305,6 +305,21 @@ final class LiveReply
         return !empty($r['ok']);
     }
 
+    private static function bare(string $html): string
+    {
+        return str_starts_with($html, Rich::RAW) ? substr($html, strlen(Rich::RAW)) : '<p>' . str_replace("\n", '<br>', $html) . '</p>';
+    }
+
+    private function sendRichHtml(string $html): bool
+    {
+        $r = App::tg()->call('sendRichMessageDraft', [
+            'chat_id'      => $this->msg['chat']['id'],
+            'draft_id'     => $this->draftId,
+            'rich_message' => ['html' => $html],
+        ] + $this->stopOpts(true), 8);
+        return !empty($r['ok']);
+    }
+
     private function waitDraft(int $n, string $html, bool $stoppable = true): void
     {
         $this->sendThinking($n, $stoppable);
@@ -312,8 +327,15 @@ final class LiveReply
 
     private function frame(int $n): string
     {
-        $f = ($this->head !== '' ? $this->head . (Lang::is('en') ? self::WAIT_TEXT_EN : self::WAIT_TEXT) : (Lang::is('en') ? self::THINKING_EN : self::THINKING)) . ($n > 0 ? '… ' . $n . 's' : '');
-        return str_starts_with($this->head, '<b>') ? titled($f) : $f;
+        $suffix = $n > 0 ? '… ' . $n . 's' : '';
+        if ($this->head === '') {
+            return boxOnly((Lang::is('en') ? self::THINKING_EN : self::THINKING) . $suffix);
+        }
+        $wait = (Lang::is('en') ? self::WAIT_TEXT_EN : self::WAIT_TEXT) . $suffix;
+        if (str_starts_with($this->head, '<b>')) {
+            return titled($this->head . $wait);
+        }
+        return Rich::RAW . $this->head . '<blockquote>' . $wait . '</blockquote>';
     }
 
     private function typing(): void
@@ -357,6 +379,9 @@ final class LiveReply
         if ($this->typingOnly) {
             return false;
         }
+        if (AI::isFail($answer)) {
+            return $this->finishError($answer);
+        }
         if ($this->draft) {
             $this->waitDraft(0, $this->frame(0), false);
             $ok = $this->sync($answer, true);
@@ -373,6 +398,30 @@ final class LiveReply
             return true;
         }
         $this->discard();
+        return false;
+    }
+
+    /** پیام خطای هوش مصنوعی: همون پیام وضعیت رو با خطای وسط‌چین جایگزین می‌کنه (یا یه پیام تازه می‌فرسته). */
+    private function finishError(string $text): bool
+    {
+        $html = errc(h($text));
+        if (!$this->draft && isset($this->ids[0])) {
+            $r = $this->editMsg($this->ids[0], $html);
+            if (!empty($r['ok']) || stripos((string) ($r['description'] ?? ''), 'not modified') !== false) {
+                return true;
+            }
+            $this->discard();
+            return false;
+        }
+        if (!$this->draft) {
+            return false;
+        }
+        $this->waitDraft(0, '', false);
+        $r = Rich::notice($this->msg, $html);
+        if (!empty($r['ok']) && isset($r['result']['message_id'])) {
+            $this->ids = [0 => (int) $r['result']['message_id']];
+            return true;
+        }
         return false;
     }
 
@@ -479,7 +528,12 @@ final class LiveReply
         }
         $this->lastLen = $len;
 
+        $drawing = $text === (Lang::is('en') ? self::DRAWING_EN : self::DRAWING);
         if ($this->draft) {
+            if ($drawing) {
+                $this->sendRichHtml(substr(boxOnly($text), strlen(Rich::RAW)));
+                return;
+            }
             if (substr_count($text, '```') % 2 === 1) {
                 $text .= "\n```";
             }
@@ -490,8 +544,8 @@ final class LiveReply
         if (substr_count($text, '```') % 2 === 1) {
             $text .= "\n```";
         }
-        $html = $this->head . AI::toHtml($text) . ' ▍';
-        if (str_starts_with($this->head, '<b>')) {
+        $html = $drawing ? boxOnly($text) : $this->head . AI::toHtml($text) . ' ▍';
+        if (!$drawing && str_starts_with($this->head, '<b>')) {
             $html = titled($html);
         }
         $tg   = App::tg();

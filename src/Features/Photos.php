@@ -18,7 +18,7 @@ final class Photos
     {
         $tg   = App::tg();
         $chat = $msg['chat']['id'];
-        Rich::editMsg($chat, $mid, L('⏳ دارم دریافتش می‌کنم...', '⏳ Fetching it...'));
+        Rich::editMsg($chat, $mid, boxOnly(L('⏳ دارم دریافتش می‌کنم...', '⏳ Fetching it...')));
         $files = [];
         try {
             $files = self::collect($link['site'], $link['url'], self::MAX)['files'];
@@ -50,7 +50,7 @@ final class Photos
 
     public static function inline(array $link, string $imid, int|string $store, int $uid, int $expect = 0): bool
     {
-        Rich::editInline($imid, L('⏳ دارم دریافتش می‌کنم...', '⏳ Fetching it...'));
+        Rich::editInline($imid, boxOnly(L('⏳ دارم دریافتش می‌کنم...', '⏳ Fetching it...')));
         $files = [];
         try {
             $files = self::collect($link['site'], $link['url'], self::MAX)['files'];
@@ -307,7 +307,7 @@ final class Photos
             logWarn('dl', 'photo upload to storage chat failed');
             return false;
         }
-        $r = Rich::send($chat, asCard($cap), null, $replyTo, $fid, [], false);
+        $r = Rich::send($chat, capCard($cap), null, $replyTo, $fid, [], false);
         return !empty($r['ok']);
     }
 

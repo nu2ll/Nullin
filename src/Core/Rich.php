@@ -278,10 +278,6 @@ final class Rich
 
     public static function markdown(string $text): string
     {
-        $t = trim($text);
-        if ($t === AI::FAIL_TEXT || $t === AI::FAIL_TEXT_EN) {
-            return substr(errc(h($t)), strlen(self::RAW));
-        }
         $parts = preg_split('/(```.*?```)/su', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
         if ($parts === false) {
             return $text;

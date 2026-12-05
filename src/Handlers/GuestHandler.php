@@ -65,7 +65,7 @@ final class GuestHandler
             }
             if (preg_match('/^(?:نرخ[\s\x{200C}]*ارز(?:[\s\x{200C}]*ها)?|exchange[\s\x{200C}]+rates?)[\s؟?!.]*$/iu', $q) === 1) {
                 Users::hit('guest:rates');
-                $imid = self::send($qid, L('💱 دارم نرخ‌ها رو میارم…', '💱 Getting the rates…'));
+                $imid = self::send($qid, boxOnly(L('💱 دارم نرخ‌ها رو میارم…', '💱 Getting the rates…')));
                 $o    = Intent::output(['from' => $from] + $msg, 'rates', '', true, $imid);
                 if ($o !== null) {
                     self::show($imid, $qid, $o);
@@ -83,7 +83,7 @@ final class GuestHandler
             return;
         }
         if ($link !== null) {
-            $imid = self::send($qid, L('🔎 دارم لینک ', '🔎 Checking the link ') . $link['name'] . L(' رو بررسی می‌کنم...', ' ...'));
+            $imid = self::send($qid, boxOnly(L('🔎 دارم لینک ', '🔎 Checking the link ') . $link['name'] . L(' رو بررسی می‌کنم...', ' ...')));
             if ($imid !== null) {
                 Users::hit('guest:dl');
                 Downloader::guest($from, $link, $imid);
@@ -101,7 +101,7 @@ final class GuestHandler
         }
 
         $voiceIn = isset($msg['voice']);
-        $imid    = $voiceIn ? null : self::send($qid, (Lang::is('en') ? LiveReply::THINKING_EN : LiveReply::THINKING));
+        $imid    = $voiceIn ? null : self::send($qid, boxOnly((Lang::is('en') ? LiveReply::THINKING_EN : LiveReply::THINKING)));
 
         $parts = [];
         $notes = [];
@@ -175,7 +175,7 @@ final class GuestHandler
         }
 
         if (!empty($res['image'])) {
-            $imid ??= self::send($qid, (Lang::is('en') ? LiveReply::THINKING_EN : LiveReply::THINKING));
+            $imid ??= self::send($qid, boxOnly((Lang::is('en') ? LiveReply::THINKING_EN : LiveReply::THINKING)));
             self::image($imid, $qid, (string) $res['image'], (int) ($from['id'] ?? 0));
             return;
         }
@@ -249,7 +249,7 @@ final class GuestHandler
                     self::send($qid, Fonts::listText($arg));
                     return true;
                 }
-                $imid = self::send($qid, L('📖 دارم تو ویکی‌پدیا می‌گردم…', '📖 Searching Wikipedia…'));
+                $imid = self::send($qid, boxOnly(L('📖 دارم تو ویکی‌پدیا می‌گردم…', '📖 Searching Wikipedia…')));
                 $o    = Intent::output($m, 'wiki', $arg, true, $imid);
                 if ($o !== null) {
                     self::show($imid, $qid, $o);
@@ -262,7 +262,7 @@ final class GuestHandler
                     self::send($qid, Ui::guide('translate'));
                     return true;
                 }
-                $imid = self::send($qid, L('🌐 دارم ترجمه می‌کنم…', '🌐 Translating…'));
+                $imid = self::send($qid, boxOnly(L('🌐 دارم ترجمه می‌کنم…', '🌐 Translating…')));
                 $out  = AI::translateFast($src, 'auto');
                 $o    = $out
                     ? ['text' => titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out))]
@@ -277,7 +277,7 @@ final class GuestHandler
                     self::send($qid, Ui::guide('gif'));
                     return true;
                 }
-                $imid = self::send($qid, L('🎞 دارم گیف میارم…', '🎞 Getting the GIF…'));
+                $imid = self::send($qid, boxOnly(L('🎞 دارم گیف میارم…', '🎞 Getting the GIF…')));
                 $o    = Intent::output($m, 'gif', mb_substr($args, 0, 300), true, $imid);
                 if ($o !== null) {
                     self::show($imid, $qid, $o);
@@ -309,21 +309,21 @@ final class GuestHandler
                     self::send($qid, Ui::guide('image'));
                     return true;
                 }
-                $imid = self::send($qid, (Lang::is('en') ? LiveReply::DRAWING_EN : LiveReply::DRAWING));
+                $imid = self::send($qid, boxOnly((Lang::is('en') ? LiveReply::DRAWING_EN : LiveReply::DRAWING)));
                 $en   = AI::googleTranslate($args, 'English');
                 if ($en === null) {
                     $plan = AI::imagePrompt($args);
                     $en   = $plan['prompt'] ?? null;
                 }
                 if ($en === null) {
-                    self::edit($imid, $qid, L('😕 الان نتونستم درخواستت رو بفهمم؛', '😕 I couldn\'t understand your request just now;') . "\n" . L('یه‌کم دیگه دوباره بگو.', 'say it again in a bit.'));
+                    self::edit($imid, $qid, errc(L('😕 الان نتونستم درخواستت رو بفهمم؛', '😕 I couldn\'t understand your request just now;') . "\n" . L('یه‌کم دیگه دوباره بگو.', 'say it again in a bit.')));
                     return true;
                 }
                 self::image($imid, $qid, $en, $uid);
                 return true;
 
             case 'sharetrace':
-                $imid = self::send($qid, L('🛡 دارم لینک رو بررسی می‌کنم…', '🛡 Checking the link…'));
+                $imid = self::send($qid, boxOnly(L('🛡 دارم لینک رو بررسی می‌کنم…', '🛡 Checking the link…')));
                 $res  = LinkCheck::respondFull($args, LinkCheck::replyText($msg), $uid);
                 $o    = ['text' => $res['text'], 'rich' => !empty($res['rich'])];
                 if (empty($res['rich']) && !empty($res['avatar'])) {
@@ -366,7 +366,7 @@ final class GuestHandler
                 Users::hit("cmd:{$cmd}");
                 $count = count(UserMemory::all($uid));
                 if ($count === 0) {
-                    self::send($qid, L('هنوز چیزی ازت تو حافظه‌م نیست 🤷', 'I don\'t have anything stored about you yet 🤷'));
+                    self::send($qid, errc(L('هنوز چیزی ازت تو حافظه‌م نیست 🤷', 'I don\'t have anything stored about you yet 🤷')));
                     return true;
                 }
                 self::send($qid, card(L("🧹 پاک کردن حافظه", "🧹 Clear memory"),
@@ -382,7 +382,7 @@ final class GuestHandler
             case 'game':
                 Users::hit("cmd:{$cmd}");
                 if (!GamesMenu::anyOn()) {
-                    self::send($qid, L('🎮 بازی‌ها فعلاً خاموشن.', '🎮 Games are switched off right now.'), null, true);
+                    self::send($qid, errc(L('🎮 بازی‌ها فعلاً خاموشن.', '🎮 Games are switched off right now.')), null, true);
                     return true;
                 }
                 [$gt, $gk] = GamesMenu::guestMenu($from);
@@ -439,7 +439,7 @@ final class GuestHandler
 
     public static function image(?string $imid, ?string $qid, string $prompt, int $uid = 0): void
     {
-        self::edit($imid, null, (Lang::is('en') ? LiveReply::DRAWING_EN : LiveReply::DRAWING));
+        self::edit($imid, null, boxOnly((Lang::is('en') ? LiveReply::DRAWING_EN : LiveReply::DRAWING)));
         $bytes = ImageGen::generate($prompt, static function () {});
         if ($bytes === null) {
             self::failImage($imid, $qid, ImageGen::failText(), $prompt, $uid);
@@ -454,10 +454,7 @@ final class GuestHandler
             return;
         }
         $tg = App::tg();
-        $r  = $tg->call('editMessageMedia', [
-            'inline_message_id' => $imid,
-            'media'             => ['type' => 'photo', 'media' => $media, 'caption' => L('🎨 بفرما، اینم عکست!', '🎨 Here\'s your picture!'), 'parse_mode' => 'HTML'],
-        ], 60);
+        $r  = Rich::editInlinePhoto($imid, boxOnly(L('🎨 بفرما، اینم عکست!', '🎨 Here\'s your picture!')), $media);
         if (empty($r['ok'])) {
             self::failImage($imid, $qid, L('😕 عکس ساخته شد ولی ارسالش به مشکل خورد؛', '😕 The image was created but sending it failed;') . "\n" . L('دوباره امتحان کن.', 'try again.'), $prompt, $uid);
         }
@@ -470,7 +467,7 @@ final class GuestHandler
             AnswerButtons::attachInline($imid, $o['retry'] + ['q' => (string) ($o['retry']['q'] ?? '')]);
         }
         if (!empty($o['video'])) {
-            $imid ??= self::send($qid, L('🎞 دارم گیف میارم…', '🎞 Getting the GIF…'), ikb([[btn('Nullin', 'noop', null)]]));
+            $imid ??= self::send($qid, boxOnly(L('🎞 دارم گیف میارم…', '🎞 Getting the GIF…')), ikb([[btn('Nullin', 'noop', null)]]));
             if ($imid === null) {
                 return;
             }

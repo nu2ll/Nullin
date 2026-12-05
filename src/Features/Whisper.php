@@ -117,7 +117,7 @@ final class Whisper
 
     public static function emptyText(): string
     {
-        return boxOnly(L('⚠️ به نظر میرسه متنی برای نجوا وارد نکردی', '⚠️ Looks like you didn’t enter any text for the whisper'));
+        return errc(L('⚠️ به نظر میرسه متنی برای نجوا وارد نکردی', '⚠️ Looks like you didn’t enter any text for the whisper'));
     }
 
     public static function emptyKeyboard(): array

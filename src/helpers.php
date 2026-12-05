@@ -211,6 +211,23 @@ function asCard(string $text): string
     return $text;
 }
 
+/** کپشن زیر اسلایدشو/آلبوم: کارت (عنوان وسط‌چین + کادر) یا پاراگراف ساده برای متن تک‌خطی */
+function capHtml(string $cap): string
+{
+    $c = capCard($cap);
+    return str_starts_with($c, Rich::RAW) ? substr($c, strlen(Rich::RAW)) : $c;
+}
+
+/** کپشن رسانه: متن چندخطی → کارت (عنوان وسط‌چین + کادر)، متن تک‌خطی → کادر ساده */
+function capCard(string $cap): string
+{
+    $c = asCard($cap);
+    if ($c === '' || str_starts_with($c, Rich::RAW)) {
+        return $c;
+    }
+    return boxOnly($c);
+}
+
 function titled(string $text, bool $multi = false): string
 {
     if (str_starts_with($text, Rich::RAW)) {
