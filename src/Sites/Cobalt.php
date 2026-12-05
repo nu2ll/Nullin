@@ -55,9 +55,9 @@ final class Cobalt
             return null;
         }
         $kinds = array_column($items, 'kind');
-        // Cobalt sometimes answers a reel with just its cover image: that is a failure, not a photo post.
+        // Cobalt sometimes answers a reel with just its cover image: it is still a video, so keep the page's title/cover but mark it as one.
         if (preg_match('#^/(?:[\w.]+/)?(?:reels?|tv)/[\w-]+/?$#i', (string) parse_url($url, PHP_URL_PATH)) === 1 && !in_array('v', $kinds, true)) {
-            return null;
+            $kinds = array_fill(0, count($kinds), 'v');
         }
         $thumb = '';
         foreach ($items as $it) {
