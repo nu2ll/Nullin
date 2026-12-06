@@ -4,7 +4,7 @@ final class GameKit
 {
     public const NS = 'games';
 
-    public const TAGGED = ['ttt', 'c4', 'rps', 'math', 'mem', 'dab', 'chess'];
+    public const TAGGED = ['ttt', 'c4', 'rps', 'math', 'mem', 'dab', 'chess', 'gmk'];
 
     public static ?string $gid = null;
 

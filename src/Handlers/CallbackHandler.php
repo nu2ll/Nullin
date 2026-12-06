@@ -13,6 +13,7 @@ final class CallbackHandler
         'math'  => [MathDuel::class, 'onCallback'],
         'mem'   => [Memory::class, 'onCallback'],
         'dab'   => [DotsBoxes::class, 'onCallback'],
+        'gmk'   => [Gomoku::class, 'onCallback'],
         'chess' => [Chess::class, 'onCallback'],
     ];
 

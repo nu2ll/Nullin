@@ -23,6 +23,7 @@ final class GamesMenu
         'math'  => MathDuel::class,
         'mem'   => Memory::class,
         'dab'   => DotsBoxes::class,
+        'gmk'   => Gomoku::class,
     ];
 
     public static function vid(int|string $chatId, int $messageId): string
@@ -48,8 +49,8 @@ final class GamesMenu
 
     private static function keyboard(): array
     {
-        // rows of 2, then 3, then 2 buttons (repeating if more games are ever added)
-        $sizes = [2, 3, 2];
+        // rows of 2, then 3, then 3 buttons (repeating if more games are ever added)
+        $sizes = [2, 3, 3];
         $rows  = [];
         $row   = [];
         $r     = 0;
