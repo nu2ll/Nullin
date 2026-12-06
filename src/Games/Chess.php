@@ -530,7 +530,7 @@ final class Chess
         $tg->answer($cq, L('🤔 بذار فکر کنم...', '🤔 Let me think...'));
         self::render($imid, $s, L('🤖 نالین داره فکر می‌کنه...', '🤖 Nullin is thinking...') . (ChessEngine::inCheck($s['pos']) ? L(' (کیشم کردی! 😳)', ' (you put me in check! 😳)') : ''));
 
-        $bm = ChessEngine::bestMove($s['pos'], (int) $s['level']);
+        $bm = ChessEngine::bestMove($s['pos'], (int) $s['level'], $s['reps'] ?? []);
         if ($bm !== null) {
             $s = self::play($s, $bm);
         }

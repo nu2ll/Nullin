@@ -10,11 +10,13 @@ final class DotsBoxes
     private const FULL  = (1 << 24) - 1;
     private const SKILL = 80;
     private const SOLVE = 15;
+    private const CHAIN = 20;
     private const BOT_THINK = [1200, 2200];
 
     private static array $memo = [];
     private static array $adj  = [];
     private static array $bm   = [];
+    private static array $safe = [];
 
     public static function intro(): string
     {
@@ -173,6 +175,83 @@ final class DotsBoxes
         return $pool[array_rand($pool)];
     }
 
+    private static function popc(int $x): int
+    {
+        $n = 0;
+        while ($x) {
+            $x &= $x - 1;
+            $n++;
+        }
+        return $n;
+    }
+
+    private static function safeMoves(int $mask): array
+    {
+        $out = [];
+        for ($e = 0; $e < self::EDGES; $e++) {
+            if ($mask & (1 << $e)) {
+                continue;
+            }
+            $ok = true;
+            foreach (self::$adj[$e] as $b) {
+                if (self::popc($mask & self::$bm[$b]) >= 2) {
+                    $ok = false;
+                    break;
+                }
+            }
+            if ($ok) {
+                $out[] = $e;
+            }
+        }
+        return $out;
+    }
+
+    private static function safeValue(int $mask): int
+    {
+        if (isset(self::$safe[$mask])) {
+            return self::$safe[$mask];
+        }
+        $moves = self::safeMoves($mask);
+        if (!$moves) {
+            return self::$safe[$mask] = self::value($mask);
+        }
+        $best = -99;
+        foreach ($moves as $e) {
+            $v = -self::safeValue($mask | (1 << $e));
+            if ($v > $best) {
+                $best = $v;
+            }
+        }
+        return self::$safe[$mask] = $best;
+    }
+
+    private static function chainMove(array $s): ?int
+    {
+        self::prepare();
+        $mask = 0;
+        foreach ($s['edges'] as $e => $o) {
+            if ($o !== 0) {
+                $mask |= 1 << $e;
+            }
+        }
+        $moves = self::safeMoves($mask);
+        if (!$moves) {
+            return null;
+        }
+        $best = -99;
+        $pool = [];
+        foreach ($moves as $e) {
+            $v = -self::safeValue($mask | (1 << $e));
+            if ($v > $best) {
+                $best = $v;
+                $pool = [$e];
+            } elseif ($v === $best) {
+                $pool[] = $e;
+            }
+        }
+        return $pool[array_rand($pool)];
+    }
+
     private static function botMove(array $s): int
     {
         $free  = array_keys($s['edges'], 0, true);
@@ -200,6 +279,12 @@ final class DotsBoxes
         }
         if ($take && $sharp) {
             return $take[array_rand($take)];
+        }
+        if ($sharp && count($free) <= self::CHAIN) {
+            $mv = self::chainMove($s);
+            if ($mv !== null) {
+                return $mv;
+            }
         }
         ksort($cost);
         $pool = reset($cost);
