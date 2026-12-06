@@ -346,7 +346,7 @@ final class Downloader
                 : preg_match('#^/(?:spotlight|t)/[\w-]+#', $path) === 1
                     || preg_match('#^/@[\w.-]+/spotlight/[\w-]+#', $path) === 1,
             'github'     => GitHub::parse($url) !== null,
-            'telegram'   => TgStory::enabled() && TgStory::parse($url) !== null,
+            'telegram'   => TgStory::parse($url) !== null,
             'spotify'    => ($host === 'spotify.link' || $host === 'spotify.app.link')
                 ? $segs !== []
                 : preg_match('#^/(?:intl-[\w-]+/)?(?:embed/)?(?:track|album|playlist)/[A-Za-z0-9]{22}#', $path) === 1,

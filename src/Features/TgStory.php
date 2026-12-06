@@ -25,14 +25,6 @@ final class TgStory
         return trim((string) env('TG_USER_SESSION', ''));
     }
 
-    public static function enabled(): bool
-    {
-        return self::session() !== ''
-            && Downloader::apiId() > 0
-            && Downloader::apiHash() !== ''
-            && is_file(NULLINI_ROOT . '/bin/tgstory.py');
-    }
-
     private static function notice(string $why): string
     {
         return match ($why) {
@@ -47,9 +39,6 @@ final class TgStory
     private static function fetch(array $p): ?array
     {
         self::$why = 'fail';
-        if (!self::enabled()) {
-            return null;
-        }
         $dir = sys_get_temp_dir() . '/nullini-story-' . bin2hex(random_bytes(6));
         if (!@mkdir($dir, 0700, true) && !is_dir($dir)) {
             return null;
