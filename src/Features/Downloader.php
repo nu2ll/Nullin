@@ -434,6 +434,7 @@ final class Downloader
             $sent = Rich::sendHtml($msg['chat']['id'], errc(L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
             $mid  = (int) ($sent['result']['message_id'] ?? 0);
             if ($mid) {
+                $tg->action($msg['chat']['id'], 'typing');
                 TgStory::deliver($msg, $link, $mid);
             }
             return;
@@ -447,6 +448,7 @@ final class Downloader
             $sent = Rich::sendHtml($msg['chat']['id'], errc(L('🔎 دارم لینک ', '🔎 Checking ') . $link['name'] . L(' رو بررسی می‌کنم...', ' link...')), (int) $msg['message_id']);
             $mid  = (int) ($sent['result']['message_id'] ?? 0);
             if ($mid) {
+                $tg->action($msg['chat']['id'], 'typing');
                 GitHub::prepare(['chat' => $msg['chat']['id'], 'card' => $mid, 'imid' => null], $link, $uid, (int) $msg['message_id']);
             }
             return;
