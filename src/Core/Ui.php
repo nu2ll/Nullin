@@ -876,6 +876,7 @@ final class Ui
                 . L("🌐 یوتیوب، اینستاگرام، تیک‌تاک،\n", "🌐 YouTube, Instagram, TikTok,\n")
                 . L("توییتر، فیسبوک، ردیت، پینترست، اسنپ‌چت،\n", "Twitter, Facebook, Reddit, Pinterest, Snapchat,\n")
                 . L("ساندکلاد و اسپاتیفای\n\n", "SoundCloud and Spotify\n\n")
+                . (TgStory::enabled() ? L("📖 استوری تلگرام\n", "📖 Telegram stories\n") . L("لینکی مثل t.me/نام‌کاربری/s/شماره\n\n", "a link like t.me/username/s/number\n\n") : '')
                 . L("🖼 پستای عکس‌دار\n", "🖼 Posts with photos\n")
                 . L("اینستا، پینترست، توییتر و ردیت هم عکسشون رو می‌گیرم\n\n", "I grab the images from Instagram, Pinterest, Twitter and Reddit too\n\n")
                 . L("💡 تا ", "💡 Up to ") . Downloader::limitText() . L("؛\n", ";\n")

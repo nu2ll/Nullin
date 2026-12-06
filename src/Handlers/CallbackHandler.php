@@ -154,7 +154,7 @@ final class CallbackHandler
             return;
         }
         if (str_starts_with($data, 'gh:')) {
-            Downloader::onGithub($cq, $data);
+            GitHub::onCallback($cq, $data);
             return;
         }
         if (str_starts_with($data, 'fe:')) {

@@ -321,7 +321,7 @@ switch ($arg) {
 
     case '--ghdl':
         App::useBot((int) ($argv[4] ?? 0));
-        Downloader::ghWork((string) ($argv[2] ?? ''), (string) ($argv[3] ?? 'r'));
+        GitHub::work((string) ($argv[2] ?? ''), (string) ($argv[3] ?? 'r'));
         exit(0);
 
     case '--autodl':
