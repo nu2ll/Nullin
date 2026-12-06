@@ -86,6 +86,45 @@ final class GameKit
         return $p ? bidi(h($p['name'])) : $fallback;
     }
 
+    /**
+     * Fair sides: every new game flips a coin. "Piece seat" 1 is the side that moves first
+     * (X / red / black / white); "player seat" 1 is always the creator (p1) and 2 the opponent (p2).
+     * Without a swap they are the same; with a swap the creator plays the second side.
+     */
+    public static function roll(): bool
+    {
+        return random_int(0, 1) === 1;
+    }
+
+    public static function swapped(array $s): bool
+    {
+        return !empty($s['swap']);
+    }
+
+    /** Player seat (1 = creator, 2 = opponent) that owns the given piece seat. */
+    public static function who(array $s, int $pieceSeat): int
+    {
+        return self::swapped($s) ? 3 - $pieceSeat : $pieceSeat;
+    }
+
+    /** The player record that owns the given piece seat (null while waiting for an opponent). */
+    public static function pieceP(array $s, int $pieceSeat): ?array
+    {
+        return self::who($s, $pieceSeat) === 1 ? $s['p1'] : ($s['p2'] ?? null);
+    }
+
+    /** Piece seat the bot plays (it always sits in player seat 2). */
+    public static function botPiece(array $s): int
+    {
+        return self::swapped($s) ? 1 : 2;
+    }
+
+    /** Exchange two marks on a board so a bot written for one side can play the other. */
+    public static function mirror(array $b, mixed $a, mixed $c): array
+    {
+        return array_map(static fn($v) => $v === $a ? $c : ($v === $c ? $a : $v), $b);
+    }
+
     public static function isPlayer(array $s, int $uid): bool
     {
         return (int) ($s['p1']['id'] ?? 0) === $uid || (int) ($s['p2']['id'] ?? 0) === $uid;

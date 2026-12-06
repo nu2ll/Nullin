@@ -37,6 +37,9 @@ final class Chess
 
     private static function flipped(array $s): bool
     {
+        if (($s['mode'] ?? '') === 'bot') {
+            return GameKit::swapped($s);
+        }
         return ($s['mode'] ?? '') === 'pvp' && ($s['pos']['t'] ?? 'w') === 'b';
     }
 
@@ -227,7 +230,7 @@ final class Chess
     {
         $mode = $s['mode'] === 'bot' ? L('با ربات · ', 'Vs bot · ') . self::levels()[$s['level']] : L('دو نفره', 'Two players');
         $l    = ['<b>' . L('♟️ شطرنج', '♟️ Chess') . "</b> · {$mode}", divider()];
-        $l[]  = '⚪ ' . GameKit::name($s['p1']) . '  vs  ⚫ ' . GameKit::name($s['p2'] ?? null, L('❔ منتظر حریف', '❔ Waiting for opponent'));
+        $l[]  = '⚪ ' . GameKit::name(GameKit::pieceP($s, 1), L('❔ منتظر حریف', '❔ Waiting for opponent')) . '  vs  ⚫ ' . GameKit::name(GameKit::pieceP($s, 2), L('❔ منتظر حریف', '❔ Waiting for opponent'));
         $l[]  = divider();
         if ($lm = self::lastMove($s)) {
             $l[] = $lm;
@@ -248,7 +251,8 @@ final class Chess
             $who   = GameKit::name($s['draw_offer'] === 1 ? $s['p1'] : $s['p2']);
             $line .= L("🤝 {$who} پیشنهاد مساوی داده؛\nحریف دکمه‌ی «تساوی» رو بزنه تا قبول بشه.\n", "🤝 {$who} offered a draw;\nthe opponent can tap “Draw” to accept.\n");
         }
-        $turn = $pos['t'] === 'w' ? '⚪ ' . GameKit::name($s['p1']) : '⚫ ' . GameKit::name($s['p2'] ?? null, L('هر کی اول بازی کنه', 'Whoever moves first'));
+        $ts   = $pos['t'] === 'w' ? 1 : 2;
+        $turn = ($ts === 1 ? '⚪ ' : '⚫ ') . GameKit::name(GameKit::pieceP($s, $ts), L('هر کی اول بازی کنه', 'Whoever moves first'));
         $line .= L("👉 نوبت: {$turn}", "👉 Turn: {$turn}");
         if (!empty($s['promo'])) {
             $line .= L("\n👑 پیاده به ته رسید؛\nتبدیلش کن به:", "\n👑 Your pawn reached the end;\npromote it to:");
@@ -269,7 +273,7 @@ final class Chess
     {
         $r = $s['result'] ?? '';
         $winnerName = static function (string $color) use ($s): string {
-            return $color === 'w' ? '⚪ ' . GameKit::name($s['p1']) : '⚫ ' . GameKit::name($s['p2'] ?? null);
+            return $color === 'w' ? '⚪ ' . GameKit::name(GameKit::pieceP($s, 1)) : '⚫ ' . GameKit::name(GameKit::pieceP($s, 2));
         };
         return match ($r) {
             'mate'       => L('🏆 <b>کیش و مات!</b> ', '🏆 <b>Checkmate!</b> ') . $winnerName($s['winner']) . L(' برد 🎉', ' wins 🎉'),
@@ -287,6 +291,7 @@ final class Chess
     private static function start(array $s, string $mode, int $level = 2): array
     {
         $s['mode']       = $mode;
+        $s['swap']       = false; // white must move first, so the creator is always white
         $s['level']      = $level;
         $s['status']     = 'playing';
         $s['pos']        = ChessEngine::newState();
@@ -368,7 +373,7 @@ final class Chess
             function (bool $done) use (&$s, $imid) {
                 if ($done) {
                     $s['result'] = 'resign';
-                    $s['winner'] = (int) $s['resigned'] === 1 ? 'b' : 'w';
+                    $s['winner'] = GameKit::who($s, (int) $s['resigned']) === 1 ? 'b' : 'w';
                 }
                 GameKit::save($imid, $s);
                 self::render($imid, $s);
@@ -386,6 +391,11 @@ final class Chess
             $lvl = max(1, min(3, (int) substr($data, strlen(self::P . ':lvl:'))));
             $s   = self::start($s, 'bot', $lvl);
             GameKit::save($imid, $s);
+            if (GameKit::swapped($s)) {
+                $tg->answer($cq, L('تو سیاهی؛ نالین شروع می‌کنه ⚫', 'You’re black; Nullin starts ⚫'));
+                self::botReply($imid, $s);
+                return;
+            }
             $tg->answer($cq, L('تو سفیدی، شروع کن! ⚪', 'You’re white, you start! ⚪'));
             self::render($imid, $s);
             return;
@@ -397,7 +407,7 @@ final class Chess
         }
 
         $pos      = $s['pos'];
-        $turnSeat = $pos['t'] === 'w' ? 1 : 2;
+        $turnSeat = GameKit::who($s, $pos['t'] === 'w' ? 1 : 2);
 
         if ($data === self::P . ':draw') {
             if ($s['mode'] !== 'pvp' || empty($s['p2']) || !GameKit::isPlayer($s, $uid)) {
@@ -528,6 +538,12 @@ final class Chess
         }
 
         $tg->answer($cq, L('🤔 بذار فکر کنم...', '🤔 Let me think...'));
+        self::botReply($imid, $s);
+    }
+
+    /** The bot answers with whichever colour it was dealt (white when sides are swapped, otherwise black). */
+    private static function botReply(string $imid, array $s): void
+    {
         self::render($imid, $s, L('🤖 نالین داره فکر می‌کنه...', '🤖 Nullin is thinking...') . (ChessEngine::inCheck($s['pos']) ? L(' (کیشم کردی! 😳)', ' (you put me in check! 😳)') : ''));
 
         $bm = ChessEngine::bestMove($s['pos'], (int) $s['level'], $s['reps'] ?? []);

@@ -291,12 +291,33 @@ final class DotsBoxes
         return $pool[array_rand($pool)];
     }
 
+    /** The bot draws in whichever colour it was dealt (red when sides are swapped, otherwise blue). */
     private static function botTurn(array &$s): void
     {
+        $bot = GameKit::botPiece($s);
         do {
-            $got = self::play($s, self::botMove($s), 2);
+            $got = self::play($s, self::botMove($s), $bot);
         } while ($got > 0 && !self::done($s));
-        $s['turn'] = 1;
+        $s['turn'] = 3 - $bot;
+    }
+
+    /** Bot opens the game (only when sides are swapped and the bot is red). */
+    private static function botOpen(string $imid, array $s): void
+    {
+        $s['turn'] = GameKit::botPiece($s);
+        GameKit::save($imid, $s);
+        self::render($imid, $s, self::thinking());
+        usleep(random_int(self::BOT_THINK[0], self::BOT_THINK[1]) * 1000);
+        $s = GameKit::load($imid);
+        if ($s === null || ($s['status'] ?? '') !== 'playing') {
+            return;
+        }
+        self::botTurn($s);
+        if (self::done($s)) {
+            $s['status'] = 'over';
+        }
+        GameKit::save($imid, $s);
+        self::render($imid, $s);
     }
 
     private static function edgeButton(array $s, int $e, bool $active): array
@@ -336,7 +357,7 @@ final class DotsBoxes
     {
         [$a, $b] = self::score($s);
         return '<b>' . L('📦 نقطه و جعبه', '📦 Dots & Boxes') . '</b> · ' . ($s['mode'] === 'bot' ? L('با ربات', 'Vs bot') : L('دو نفره', 'Two players')) . "\n" . divider() . "\n"
-            . '🔴 ' . GameKit::name($s['p1']) . '  vs  🔵 ' . GameKit::name($s['p2'] ?? null, L('❔ منتظر حریف', '❔ Waiting for opponent')) . "\n"
+            . '🔴 ' . GameKit::name(GameKit::pieceP($s, 1), L('❔ منتظر حریف', '❔ Waiting for opponent')) . '  vs  🔵 ' . GameKit::name(GameKit::pieceP($s, 2), L('❔ منتظر حریف', '❔ Waiting for opponent')) . "\n"
             . '🏅 <b>' . fa($a) . '</b> — <b>' . fa($b) . '</b>' . "\n" . divider() . "\n";
     }
 
@@ -350,11 +371,12 @@ final class DotsBoxes
         if ($s['status'] === 'over') {
             [$a, $b] = self::score($s);
             $end     = !empty($s['resigned']) ? GameKit::resignLine($s)
-                : '🏆 <b>' . GameKit::name($a > $b ? $s['p1'] : $s['p2']) . L(' برد!</b>', ' wins!</b>');
+                : '🏆 <b>' . GameKit::name(GameKit::pieceP($s, $a > $b ? 1 : 2)) . L(' برد!</b>', ' wins!</b>');
             GameKit::edit($imid, self::header($s) . $end, self::board($s, false));
             return;
         }
-        $turn = (int) $s['turn'] === 1 ? '🔴 ' . GameKit::name($s['p1']) : '🔵 ' . GameKit::name($s['p2'] ?? null, L('هر کی اول بزنه', 'Whoever taps first'));
+        $ts   = (int) $s['turn'] === 1 ? 1 : 2;
+        $turn = ($ts === 1 ? '🔴 ' : '🔵 ') . GameKit::name(GameKit::pieceP($s, $ts), L('هر کی اول بزنه', 'Whoever taps first'));
         GameKit::edit($imid, self::header($s) . ($note ?? L("👉 نوبت: {$turn}", "👉 Turn: {$turn}")) . GameKit::resignNote($s), self::board($s, true));
     }
 
@@ -371,6 +393,10 @@ final class DotsBoxes
                 $s['edges']  = array_fill(0, self::EDGES, 0);
                 $s['boxes']  = array_fill(0, self::BOXES, 0);
                 $s['turn']   = 1;
+                $s['swap']   = GameKit::roll();
+                if ($s['swap']) {
+                    $s['turn'] = 2; // creator holds blue but still draws first
+                }
                 $s['p2']     = $s['mode'] === 'bot' ? ['id' => 0, 'name' => L('🤖 نالین', '🤖 Nullin')] : null;
                 GameKit::save($imid, $s);
                 self::render($imid, $s);
@@ -403,7 +429,8 @@ final class DotsBoxes
             return;
         }
 
-        $turnSeat = (int) $s['turn'];
+        $colour   = (int) $s['turn'];
+        $turnSeat = GameKit::who($s, $colour);
         if ($s['mode'] === 'bot') {
             if (!GameKit::isCreator($s, (int) $from['id'])) {
                 $tg->alert($cq, L('🚫 این بازی مال یکی دیگه‌ست؛' . "\n" . 'خودت از منو یکی بساز!', '🚫 This game belongs to someone else;' . "\n" . 'start your own from the menu!'));
@@ -430,9 +457,9 @@ final class DotsBoxes
         }
 
         unset($s['resign_ask']);
-        $got = self::play($s, $e, $turnSeat);
+        $got = self::play($s, $e, $colour);
         if ($s['mode'] === 'bot' && !self::done($s) && $got === 0) {
-            $s['turn'] = 2;
+            $s['turn'] = GameKit::botPiece($s);
             GameKit::save($imid, $s);
             self::render($imid, $s, self::thinking());
             $tg->answer($cq);
@@ -450,7 +477,7 @@ final class DotsBoxes
             return;
         }
         if (!self::done($s) && $got === 0) {
-            $s['turn'] = $turnSeat === 1 ? 2 : 1;
+            $s['turn'] = $colour === 1 ? 2 : 1;
         }
         if (self::done($s)) {
             $s['status'] = 'over';
