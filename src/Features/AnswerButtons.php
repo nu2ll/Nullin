@@ -162,6 +162,9 @@ final class AnswerButtons
 
     private static function richEdit(Telegram $tg, int $chatId, int $mid, string $answer, string $rows, bool $voiced = false): ?array
     {
+        if (AI::isFail($answer)) {
+            return $tg->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => ['html' => self::failBody($answer)]], 10);
+        }
         return $tg->call('editMessageText', [
             'chat_id'      => $chatId,
             'message_id'   => $mid,
