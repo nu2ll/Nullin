@@ -628,8 +628,8 @@ final class Giveaway
             $w['step']     = 'confirm';
             Store::set('gw_wiz', (string) $uid, $w);
             $g = $w['g'] + ['ends' => $w['g']['dur'] ? time() + $w['g']['dur'] : 0];
-            Rich::editMsg($chat, $mid, Rich::RAW . '<aside><b>' . L('👀 پیش‌نمایش', '👀 Preview') . '</b></aside>' . substr(self::publicText($g, 0), strlen(Rich::RAW)) . '<hr/><p>'
-                . L('منتشرش کنم تو «<b>' . h($g['chat']['title']) . '</b>»؟', 'Publish it in “<b>' . h($g['chat']['title']) . '</b>”?') . '</p>', ikb([
+            Rich::editMsg($chat, $mid, Rich::RAW . '<aside><b>' . L('👀 پیش‌نمایش', '👀 Preview') . '</b></aside>' . substr(self::publicText($g, 0), strlen(Rich::RAW)) . '<hr/><aside>'
+                . L('منتشرش کنم تو «<b>' . h($g['chat']['title']) . '</b>»؟', 'Publish it in “<b>' . h($g['chat']['title']) . '</b>”?') . '</aside>', ikb([
                     [btn(L('✅ انتشار', '✅ Publish'), 'gw:go', 'success'), btn(L('❌ لغو', '❌ Cancel'), 'gw:x', null)],
                 ]));
             $tg->answer($cq);

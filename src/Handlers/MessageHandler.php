@@ -501,7 +501,7 @@ final class MessageHandler
                     $tid = ($r && empty($r['is_bot'])) ? (int) $r['id'] : 0;
                 }
                 if ($tid <= 0) {
-                    Rich::notice($msg, errc(L("روی پیام کاربر ریپلای کن و /{$cmd} بزن، یا آیدی عددی یا یوزرنیمش رو بنویس:", "Reply to the user's message and send /{$cmd}, or write their numeric ID or username:") . "\n<code>/{$cmd} 123456</code>\n<code>/{$cmd} @username</code>"));
+                    Rich::notice($msg, boxOnly(L("روی پیام کاربر ریپلای کن و /{$cmd} بزن،\nیا آیدی عددی یا یوزرنیمش رو بنویس:", "Reply to the user's message and send /{$cmd},\nor write their numeric ID or username:") . "\n<code>/{$cmd} 123456</code>\n<code>/{$cmd} @username</code>"));
                     return true;
                 }
                 $row = ($r && (int) $r['id'] === $tid) ? ['name' => userName($r), 'username' => $r['username'] ?? null] : Db::row('SELECT name, username FROM users WHERE id = ?', [$tid]);

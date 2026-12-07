@@ -975,7 +975,7 @@ final class Business
             $done = L('پرامپت ذخیره شد ✅', 'Prompt saved ✅');
         }
         [$panel, $kb] = self::panel($uid);
-        Rich::send($msg['chat']['id'], Rich::RAW . '<p>' . $done . '</p>' . substr($panel, strlen(Rich::RAW)), $kb);
+        Rich::send($msg['chat']['id'], Rich::RAW . '<aside>' . $done . '</aside>' . substr($panel, strlen(Rich::RAW)), $kb);
         return true;
     }
 }
