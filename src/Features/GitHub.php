@@ -434,7 +434,6 @@ final class GitHub
         ];
         if ($rich) {
             $job2['html'] = Downloader::mtRichHtml('document', capCard($caption));
-            $job2['rtl']  = Lang::is('fa');
         }
         $out  = null;
         $last = 0.0;

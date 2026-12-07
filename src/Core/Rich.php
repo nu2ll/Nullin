@@ -56,7 +56,7 @@ final class Rich
             return self::payload($md, $kb, null);
         }
         $btn = self::buttonsHtml($kb);
-        return ['markdown' => self::markdown($md) . ($btn !== '' ? "\n\n" . $btn : ''), 'is_rtl' => Lang::is('fa')];
+        return ['markdown' => self::markdown($md) . ($btn !== '' ? "\n\n" . $btn : '')];
     }
 
     public static function inlineContentMd(string $md, ?array $kb = null): array
@@ -164,9 +164,8 @@ final class Rich
         return $out;
     }
 
-    private static function payload(string $html, ?array $kb, ?string $img, ?bool $rtl = null): array
+    private static function payload(string $html, ?array $kb, ?string $img): array
     {
-        $rtl ??= Lang::is('fa');
         if (str_starts_with($html, self::RAW)) {
             $body = substr($html, strlen(self::RAW)) . self::buttonsHtml($kb);
         } elseif (preg_match('#^(<aside>.*?</aside>)(.*)$#su', $html, $m)) {
@@ -175,26 +174,26 @@ final class Rich
             $body = ($html === '' ? '' : '<p>' . str_replace("\n", '<br>', $html) . '</p>') . self::buttonsHtml($kb);
         }
         if ($img !== null && preg_match('#^(?:https://|[A-Za-z0-9_-]{20,}$)#', $img)) {
-            return ['html' => '<img src="tg://photo?id=thumb"/>' . $body] + ($rtl ? ['is_rtl' => true] : []) + ['media' => [['id' => 'thumb', 'media' => ['type' => 'photo', 'media' => $img]]]];
+            return ['html' => '<img src="tg://photo?id=thumb"/>' . $body, 'media' => [['id' => 'thumb', 'media' => ['type' => 'photo', 'media' => $img]]]];
         }
-        return ['html' => $body] + ($rtl ? ['is_rtl' => true] : []);
+        return ['html' => $body];
     }
 
-    public static function editHtml(int|string $chatId, int $mid, string $html, ?array $kb = null, ?string $img = null, ?bool $rtl = null): bool
+    public static function editHtml(int|string $chatId, int $mid, string $html, ?array $kb = null, ?string $img = null): bool
     {
-        $r = App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, $kb, $img, $rtl)], 10);
+        $r = App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, $kb, $img)], 10);
         return !empty($r['ok']) || stripos((string) ($r['description'] ?? ''), 'not modified') !== false;
     }
 
-    public static function editInline(string $inlineId, string $html, ?array $kb = null, ?string $img = null, bool $isHtml = true, ?array $preview = null, ?bool $rtl = null): ?array
+    public static function editInline(string $inlineId, string $html, ?array $kb = null, ?string $img = null, bool $isHtml = true, ?array $preview = null): ?array
     {
         $kb = GameKit::tag($kb);
-        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($isHtml ? $html : h($html), $kb, $img, $rtl)], 10);
+        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($isHtml ? $html : h($html), $kb, $img)], 10);
     }
 
-    public static function editInlinePhoto(string $inlineId, string $html, string $fileId, ?array $kb = null, ?bool $rtl = null): ?array
+    public static function editInlinePhoto(string $inlineId, string $html, string $fileId, ?array $kb = null): ?array
     {
-        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($html, $kb, $fileId, $rtl)], 15);
+        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => self::payload($html, $kb, $fileId)], 15);
     }
 
     public static function videoPayload(string $html, string $media, ?array $kb = null): array
@@ -213,7 +212,7 @@ final class Rich
     /** Guest/inline: replaces the message with a rich message whose HTML references media by file_id (e.g. a <tg-slideshow>). */
     public static function editInlineSlideshow(string $inlineId, string $html, array $media): ?array
     {
-        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => ['html' => $html, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : [])], 30);
+        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => ['html' => $html, 'media' => $media]], 30);
     }
 
         public static function editInlineAudio(string $inlineId, string $html, string $fileId): ?array
@@ -221,7 +220,7 @@ final class Rich
         return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => [
             'html'  => '<figure><audio src="tg://audio?id=a"></audio>' . ($html !== '' ? '<figcaption>' . $html . '</figcaption>' : '') . '</figure>',
             'media' => [['id' => 'a', 'media' => ['type' => 'audio', 'media' => $fileId]]],
-        ] + (Lang::is('fa') ? ['is_rtl' => true] : []), ], 15);
+        ]], 15);
     }
 
     public static function editVideoMsg(int|string $chatId, int $mid, string $html, string $media, ?array $kb = null): ?array
@@ -243,9 +242,9 @@ final class Rich
         return App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::payload($html, $kb, $img)], 10);
     }
 
-    public static function send(int|string $chatId, string $html, ?array $kb = null, ?int $replyTo = null, ?string $img = null, array $plain = [], ?bool $rtl = null): ?array
+    public static function send(int|string $chatId, string $html, ?array $kb = null, ?int $replyTo = null, ?string $img = null, array $plain = []): ?array
     {
-        $r = self::sendHtml($chatId, $html, $replyTo, self::hasButtons($kb) ? $kb : null, $img, $rtl);
+        $r = self::sendHtml($chatId, $html, $replyTo, self::hasButtons($kb) ? $kb : null, $img);
         if (!empty($r['ok']) && !empty($r['result']['message_id'])) {
             self::mark((int) ($r['result']['chat']['id'] ?? $chatId), (int) $r['result']['message_id']);
         }
@@ -267,11 +266,11 @@ final class Rich
         self::editHtml($chatId, $mid, $html, $kb, $img);
     }
 
-    public static function sendHtml(int|string $chatId, string $html, ?int $replyTo = null, ?array $kb = null, ?string $img = null, ?bool $rtl = null): ?array
+    public static function sendHtml(int|string $chatId, string $html, ?int $replyTo = null, ?array $kb = null, ?string $img = null): ?array
     {
         return App::tg()->call('sendRichMessage', [
             'chat_id'          => $chatId,
-            'rich_message'     => self::payload($html, $kb, $img, $rtl),
+            'rich_message'     => self::payload($html, $kb, $img),
             'reply_parameters' => $replyTo ? ['message_id' => $replyTo, 'allow_sending_without_reply' => true] : null,
         ], 10);
     }

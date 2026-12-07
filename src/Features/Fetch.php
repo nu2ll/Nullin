@@ -449,7 +449,7 @@ final class Fetch
               . Rich::buttonsHtml(self::sourceKb(array_values($srcs)));
         $r = $tg->call('sendRichMessage', [
             'chat_id'          => $msg['chat']['id'],
-            'rich_message'     => ['html' => $html, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : []),
+            'rich_message'     => ['html' => $html, 'media' => $media],
             'reply_parameters' => ['message_id' => (int) $msg['message_id'], 'allow_sending_without_reply' => true],
         ], 30);
         if (empty($r['ok'])) {

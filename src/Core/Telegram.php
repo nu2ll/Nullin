@@ -343,7 +343,7 @@ final class Telegram
                 'rich_message'     => [
                     'html'   => '<img src="tg://photo?id=pic"/>' . ($html === '' ? '' : (str_starts_with($html, Rich::RAW) ? substr($html, strlen(Rich::RAW)) : '<p>' . str_replace("\n", '<br>', $html) . '</p>')) . Rich::buttonsHtml($kb),
                     'media'  => [['id' => 'pic', 'media' => ['type' => 'photo', 'media' => 'attach://picfile']]],
-                ] + (Lang::is('fa') ? ['is_rtl' => true] : []),
+                ],
                 'picfile'          => new CURLFile($tmp, $mime, "nullini.{$ext}"),
                 'reply_parameters' => $replyTo ? ['message_id' => $replyTo, 'allow_sending_without_reply' => true] : null,
             ], 90);
@@ -421,7 +421,7 @@ final class Telegram
         $params['rich_message'] = [
             'html'  => $body . Rich::buttonsHtml($kb),
             'media' => [['id' => 'm', 'media' => $m]],
-        ] + (Lang::is('fa') ? ['is_rtl' => true] : []);
+        ];
         $r = $this->call('sendRichMessage', $params, 300);
         if (empty($r['ok']) || empty($r['result']['message_id'])) {
             logWarn('rich', "{$type} upload: " . mb_substr((string) ($r['description'] ?? 'no response'), 0, 200));
@@ -483,7 +483,7 @@ final class Telegram
             $html   .= "<audio src=\"tg://audio?id=a{$k}\"></audio>";
             $media[] = ['id' => "a{$k}", 'media' => $m];
         }
-        $params['rich_message'] = ['html' => $html, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : []);
+        $params['rich_message'] = ['html' => $html, 'media' => $media];
         $r = $this->call('sendRichMessage', $params, 300);
         if (empty($r['ok']) || empty($r['result']['message_id'])) {
             logWarn('rich', 'audio album: ' . mb_substr((string) ($r['description'] ?? 'no response'), 0, 200));
@@ -505,7 +505,6 @@ final class Telegram
                 'chat_id'          => $chatId,
                 'rich_message'     => [
                     'html'   => $html,
-                    'is_rtl' => Lang::is('fa'),
                     'media'  => [['id' => 'card', 'media' => ['type' => 'photo', 'media' => 'attach://cardfile']]],
                 ],
                 'cardfile'         => new CURLFile($tmp, 'image/png', 'card.png'),

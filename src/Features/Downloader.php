@@ -1822,7 +1822,7 @@ final class Downloader
         $body = '<tg-slideshow>' . $html . '</tg-slideshow>' . capHtml($cap);
         $r = $tg->call('sendRichMessage', [
             'chat_id'          => $chat,
-            'rich_message'     => ['html' => $body, 'media' => $media] + (Lang::is('fa') ? ['is_rtl' => true] : []),
+            'rich_message'     => ['html' => $body, 'media' => $media],
             'reply_parameters' => $replyTo ? ['message_id' => $replyTo, 'allow_sending_without_reply' => true] : null,
         ], 60);
         if (empty($r['ok'])) {
@@ -1966,7 +1966,6 @@ final class Downloader
             'reply_to'     => $replyTo,
             'slides'       => $slides,
             'html'         => $html,
-            'rtl'          => Lang::is('fa'),
         ];
         $out = null;
         $res = self::run(['python3', NULLINI_ROOT . '/bin/mtup.py'], self::jobTime() - 120, static function (string $line) use ($onProgress, &$out): void {
@@ -2538,7 +2537,6 @@ final class Downloader
         $direct = $rich && $viaStore === '' && empty($job['imid']) && $kind !== 'video';
         if ($direct) {
             $job2['html'] = self::mtRichHtml($kind, $kind === 'audio' ? self::audioCaptionHtml($job) : capCard(self::caption($job, true)));
-            $job2['rtl']  = Lang::is('fa');
         }
         $last = 0.0;
         $out  = null;

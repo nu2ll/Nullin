@@ -287,7 +287,7 @@ final class Business
         $id   = (string) $ref['id'];
         $tg   = App::tg();
         $r    = match ($ref['field']) {
-            'photo'              => Rich::send($chat, $html, null, null, $id, [], null),
+            'photo'              => Rich::send($chat, $html, null, null, $id, []),
             'video', 'animation' => Rich::sendVideo($chat, $html, $id),
             'audio'              => $tg->sendRichFile($chat, 'audio', $id, $html),
             'voice'              => $tg->sendRichFile($chat, 'voice_note', $id, $html),

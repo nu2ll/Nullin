@@ -164,12 +164,12 @@ function cardBlock(string $title, string $body, bool $center = true): string
     if ($body === '') {
         return $head;
     }
-    return $head . ($center ? str_replace(Rich::RAW, '', errc($body)) : '<blockquote>' . str_replace("\n", '<br>', $body) . '</blockquote>');
+    return $head . '<' . ($center ? 'aside' : 'blockquote') . '>' . str_replace("\n", '<br>', $body) . '</' . ($center ? 'aside' : 'blockquote') . '>';
 }
 
 function boxOnly(string $body): string
 {
-    return errc(trim($body, "\n"));
+    return Rich::RAW . '<aside>' . str_replace("\n", '<br>', trim($body, "\n")) . '</aside>';
 }
 
 function card(string $title, string $body): string
