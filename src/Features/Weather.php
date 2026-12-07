@@ -271,7 +271,7 @@ final class Weather
                 $tr  .= '<tr><td>📆 <b>' . $name . '</b></td><td align="center">' . self::codeEmoji($c) . ' ' . self::codeText($c) . '</td><td align="center">' . self::deg($daily['temperature_2m_max'][$i]) . ' / ' . self::deg($daily['temperature_2m_min'][$i])
                     . ($rain > 0 ? ' · ☔ ' . self::pct($rain) : '') . '</td></tr>';
             }
-            return Rich::RAW . '<aside><b>' . $title . '</b></aside><p>' . $head . '</p><p><b>' . L('📅 ۷ روز آینده', '📅 Next 7 days') . '</b></p><table bordered>' . $tr . '</table>';
+            return Rich::RAW . '<aside><b>' . $title . '</b></aside><aside>' . $head . '</aside><aside><b>' . L('📅 ۷ روز آینده', '📅 Next 7 days') . '</b></aside><table bordered>' . $tr . '</table>';
         }
 
         $l = [
@@ -297,7 +297,7 @@ final class Weather
         foreach ($l as $row) {
             $tr .= '<tr><td>' . $row[0] . '</td><td align="center">' . $row[1] . '</td></tr>';
         }
-        return Rich::RAW . '<aside><b>' . $title . '</b></aside><p>' . $head . '</p><table bordered>' . $tr . '</table>';
+        return Rich::RAW . '<aside><b>' . $title . '</b></aside><aside>' . $head . '</aside><table bordered>' . $tr . '</table>';
     }
 
     public static function keyboard(string $hash = '', string $view = 'now'): array

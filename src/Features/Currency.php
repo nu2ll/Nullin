@@ -330,7 +330,7 @@ final class Currency
         foreach ($rows as $row) {
             $tr .= '<tr><td>' . h($row[0]) . '</td><td align="center"><b>' . h($row[1]) . '</b></td><td align="center">' . h($row[2]) . '</td></tr>';
         }
-        return Rich::RAW . '<aside><b>' . $head . '</b></aside><p>' . $stamp . '</p><p><b>' . h($title) . '</b></p><table bordered>' . $tr . '</table><p><i>' . self::sourceNote() . '</i></p>';
+        return Rich::RAW . '<aside><b>' . $head . '</b></aside><aside>' . $stamp . '</aside><aside><b>' . h($title) . '</b></aside><table bordered>' . $tr . '</table><aside><i>' . self::sourceNote() . '</i></aside>';
     }
 
     public static function keyboard(string $view = 'fiat'): array
