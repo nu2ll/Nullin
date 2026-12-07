@@ -265,7 +265,7 @@ final class GuestHandler
                 $imid = self::send($qid, boxOnly(L('🌐 دارم ترجمه می‌کنم…', '🌐 Translating…')));
                 $out  = AI::translateFast($src, 'auto');
                 $o    = $out
-                    ? ['text' => titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out))]
+                    ? ['text' => titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out), false, false)]
                     : Intent::output($m, 'translate', 'auto | ' . $src, true, $imid);
                 if ($o !== null) {
                     self::show($imid, $qid, $o);

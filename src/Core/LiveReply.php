@@ -335,7 +335,7 @@ final class LiveReply
         if (str_starts_with($this->head, '<b>')) {
             return titled($this->head . $wait);
         }
-        return Rich::RAW . $this->head . '<blockquote>' . $wait . '</blockquote>';
+        return Rich::RAW . $this->head . '<blockquote align="center">' . $wait . '</blockquote>';
     }
 
     private function typing(): void
@@ -546,7 +546,7 @@ final class LiveReply
         }
         $html = $drawing ? boxOnly($text) : $this->head . AI::toHtml($text) . ' ▍';
         if (!$drawing && str_starts_with($this->head, '<b>')) {
-            $html = titled($html);
+            $html = titled($html, false, false);
         }
         $tg   = App::tg();
 

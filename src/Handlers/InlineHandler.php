@@ -149,7 +149,7 @@ final class InlineHandler
             $isAi ? 'ai' : 'translate',
             $isAi ? L('🧠 بپرس از نالین', '🧠 Ask Nullin') : L('🌐 ترجمه کن', '🌐 Translate'),
             mb_substr($q, 0, 80),
-            $isAi ? Rich::RAW . $head . '<blockquote>⏳ ' . $wait . '</blockquote>' : titled("{$head}\n\n⏳ {$wait}"),
+            $isAi ? Rich::RAW . $head . '<blockquote align="center">⏳ ' . $wait . '</blockquote>' : titled("{$head}\n\n⏳ {$wait}"),
             ikb([[btn(L('⏳ صبر کن...', '⏳ Wait...'), 'noop', null)]])
         );
     }
@@ -322,7 +322,7 @@ final class InlineHandler
         } else {
             $out  = AI::translateFast($q);
             $pre  = '<b>📝 ' . h(preg_replace('/\s+/u', ' ', mb_substr($q, 0, 256))) . "</b>\n\n🌐 ";
-            $text = $out !== null ? titled($pre . h($out)) : errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT));
+            $text = $out !== null ? titled($pre . h($out), false, false) : errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT));
             if ($out === null) {
                 self::$failKb = AnswerButtons::retryKeyboard();
                 AnswerButtons::attachInline($imid, ['k' => 'tr', 'u' => $uid, 'q' => $q, 'a' => (Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT), 'h' => $pre, 'x' => $pre, 'f' => 1]);

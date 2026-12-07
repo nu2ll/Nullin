@@ -452,7 +452,7 @@ final class AnswerButtons
             }
             if ($out !== null && $out !== '') {
                 Store::delete(self::NS, $key);
-                Rich::editInline($imid, titled((string) ($rec['h'] ?? '') . h($out)));
+                Rich::editInline($imid, titled((string) ($rec['h'] ?? '') . h($out), false, false));
             } else {
                 Rich::editInline($imid, errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)), self::retryKeyboard());
             }

@@ -257,7 +257,6 @@ final class Business
         $f    = (array) ($src['from'] ?? $src['chat'] ?? []);
         $title = L('💾 پیام ذخیره‌شده', '💾 Saved message');
         $who   = self::who(userName($f), (int) ($f['id'] ?? 0), (string) ($f['username'] ?? ''));
-        $head  = '💾 <b>' . L('پیام ذخیره‌شده', 'Saved message') . "</b>\n\n" . $who;
         $text = self::digest($src);
         Lang::set($prevLang);
 
@@ -273,23 +272,36 @@ final class Business
             Rich::send($chat, card($title, $who));
             $r = App::tg()->call($ref['method'], ['chat_id' => $chat] + $ref['params'], 20);
             if (empty($r['ok']) && $text !== '') {
-                Rich::send($chat, '<blockquote>' . h($text) . '</blockquote>');
+                Rich::send($chat, '<blockquote align="center">' . h($text) . '</blockquote>');
             }
             return;
         }
-        $cap     = mb_substr(trim((string) ($src['caption'] ?? '')), 0, 500);
-        $capable = !in_array($ref['field'], ['sticker', 'video_note'], true);
-        if (!$capable) {
-            Rich::send($chat, card($title, $who));
+        $cap = mb_substr(trim((string) ($src['caption'] ?? '')), 0, 500);
+        self::sendMedia($chat, $ref, $title, $who, $cap, $text);
+    }
+
+    /** مدیا + عنوان وسط‌چین و کادرِ ریچ (مثل بقیه‌ی ربات)؛ گیف مثل ویدیو می‌ره؛ استیکر/ویدیو‌نوت (یا اگه ریچ نشد) کارت جدا می‌ره و بعدش خودِ مدیا. */
+    private static function sendMedia(int $chat, array $ref, string $title, string $who, string $cap, string $text): void
+    {
+        $html = card($title, $who . ($cap !== '' ? "\n\n" . h($cap) : ''));
+        $id   = (string) $ref['id'];
+        $tg   = App::tg();
+        $r    = match ($ref['field']) {
+            'photo'              => Rich::send($chat, $html, null, null, $id, [], null),
+            'video', 'animation' => Rich::sendVideo($chat, $html, $id),
+            'audio'              => $tg->sendRichFile($chat, 'audio', $id, $html),
+            'voice'              => $tg->sendRichFile($chat, 'voice_note', $id, $html),
+            'document'           => $tg->sendRichFile($chat, 'document', $id, $html),
+            default              => null,
+        };
+        if (!empty($r['ok'])) {
+            return;
         }
-        $params = ['chat_id' => $chat, $ref['field'] => $ref['id']];
-        if ($capable) {
-            $params += ['caption' => $head . ($cap !== '' ? "\n<blockquote>" . h($cap) . '</blockquote>' : ''), 'parse_mode' => 'HTML'];
-        }
-        $tg = App::tg();
-        $r  = $tg->call($ref['method'], $params, 20);
+        Rich::send($chat, $html);
+        $params = ['chat_id' => $chat, $ref['field'] => $id];
+        $r      = $tg->call($ref['method'], $params, 20);
         if (empty($r['ok'])) {
-            $bytes = $tg->download($ref['id']);
+            $bytes = $tg->download($id);
             if ($bytes !== null && $bytes !== '') {
                 $ext = ['photo' => 'jpg', 'video' => 'mp4', 'voice' => 'ogg', 'video_note' => 'mp4', 'audio' => 'mp3', 'animation' => 'mp4', 'sticker' => 'webp'][$ref['field']] ?? 'bin';
                 $tmp = tempnam(sys_get_temp_dir(), 'nk');
@@ -299,8 +311,8 @@ final class Business
                 @unlink($tmp);
             }
         }
-        if (empty($r['ok'])) {
-            Rich::send($chat, card($title, $who . ($text !== '' ? "\n\n" . h($text) : '')));
+        if (empty($r['ok']) && $text !== '' && $cap === '') {
+            Rich::send($chat, boxOnly(h($text)));
         }
     }
 
@@ -687,7 +699,7 @@ final class Business
                 Rich::send($chat, card(L('🗑 پیام پاک‌شده', '🗑 Deleted message'), self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''))));
                 $r = $tg->call($media['method'], ['chat_id' => $chat] + $media['params'], 20);
                 if (empty($r['ok'])) {
-                    Rich::send($chat, '<blockquote>' . h($m['text']) . '</blockquote>');
+                    Rich::send($chat, '<blockquote align="center">' . h($m['text']) . '</blockquote>');
                 }
                 continue;
             }
@@ -698,23 +710,14 @@ final class Business
             if ($sent++ >= 10) {
                 continue;
             }
-            $title   = L('🗑 پیام پاک‌شده', '🗑 Deleted message');
-            $who     = self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''));
-            $head    = '🗑 <b>' . L('پیام پاک‌شده', 'Deleted message') . "</b>\n\n" . $who;
-            $cap     = (string) ($m['cap'] ?? '');
-            $capable = !in_array($media['method'], ['sendSticker', 'sendVideoNote'], true);
-            $caption = $head . ($cap !== '' ? "\n<blockquote>" . h($cap) . '</blockquote>' : '');
-            if (!$capable) {
-                Rich::send($chat, card($title, $who));
-            }
-            $params = ['chat_id' => $chat, $media['field'] => $media['id']];
-            if ($capable) {
-                $params += ['caption' => $caption, 'parse_mode' => 'HTML'];
-            }
-            $r = $tg->call($media['method'], $params, 20);
-            if (empty($r['ok'])) {
-                Rich::send($chat, card($title, $who . "\n\n" . h($m['text'])));
-            }
+            self::sendMedia(
+                $chat,
+                $media,
+                L('🗑 پیام پاک‌شده', '🗑 Deleted message'),
+                self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? '')),
+                (string) ($m['cap'] ?? ''),
+                (string) $m['text']
+            );
         }
         if ($lines) {
             Rich::send($chat, card(L('🗑 پیام پاک‌شده', '🗑 Deleted message'), implode("\n\n" . divider() . "\n\n", array_slice($lines, 0, 10))));
@@ -785,7 +788,7 @@ final class Business
         $nKeys = count($c['keys']);
         $text  = Rich::RAW
             . '<aside><b>' . L('🤝 منشی هوشمند', '🤝 Smart assistant') . '</b></aside>'
-            . '<blockquote>'
+            . '<blockquote align="center">'
             . L('به پیام‌های پیوی اکانتت', 'I reply to the private messages') . '<br>'
             . L('با هوش مصنوعی جواب می‌دم؛ به هر نوع پیامی.', 'of your account with AI, whatever the message type.') . '<br><br>'
             . L('🔌 وضعیت: <b>', '🔌 Status: <b>') . ($c['on'] ? $on : $off) . '</b><br>'

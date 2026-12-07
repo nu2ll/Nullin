@@ -101,7 +101,7 @@ final class Ui
         }
         $html = Rich::RAW
             . '<aside><b>' . L('سلام ', 'Hi ') . safeName($from) . L(' 👋 من نالین‌ام', " 👋 I'm Nullin") . '</b></aside>'
-            . '<blockquote>' . L('یه ربات اینلاین و همه‌کاره با هوش مصنوعی 👾', 'an inline, do-it-all bot powered by AI 👾') . '<br><br>'
+            . '<blockquote align="center">' . L('یه ربات اینلاین و همه‌کاره با هوش مصنوعی 👾', 'an inline, do-it-all bot powered by AI 👾') . '<br><br>'
             . L('✨ تو <b>هر چتی</b> بنویس', '✨ In <b>any chat</b> just type') . '<br>'
             . "<code>@{$bot}</code><br>"
             . L('و از منو انتخاب کن،', 'and pick from the menu,') . '<br>'
@@ -735,7 +735,7 @@ final class Ui
         $v = App::cfg('bot_version', '1.0.0.0');
         return Rich::RAW
             . '<aside><b>' . L('ℹ️ درباره‌ی نالین', 'ℹ️ About Nullin') . '</b></aside>'
-            . '<blockquote>' . L('اسمم از <code>null</code> (یعنی «خالی») میاد، ولی دستم پره 😉', 'My name comes from <code>null</code> (meaning "empty"), but my hands are full 😉') . '<br>'
+            . '<blockquote align="center">' . L('اسمم از <code>null</code> (یعنی «خالی») میاد، ولی دستم پره 😉', 'My name comes from <code>null</code> (meaning "empty"), but my hands are full 😉') . '<br>'
             . L('یه دستیار فارسیِ اینلاین', 'An inline assistant') . '<br>'
             . L('با هوش مصنوعی، ابزار و بازی؛', 'with AI, tools and games;') . '<br>'
             . L('تو هر چتی، بدون این‌که عضوش باشم.', 'in any chat, without being a member.') . '</blockquote>'
@@ -1121,7 +1121,7 @@ final class Ui
     {
         return Rich::RAW
             . '<aside><b>' . L('📘 راهنمای نالین', '📘 Nullin Help') . '</b></aside>'
-            . '<blockquote>' . L('<i>صفحه‌ی ', '<i>Page ') . fa((string) $page) . L(' از ۲</i>', ' of 2</i>') . '<br><br>'
+            . '<blockquote align="center">' . L('<i>صفحه‌ی ', '<i>Page ') . fa((string) $page) . L(' از ۲</i>', ' of 2</i>') . '<br><br>'
             . L('کدوم بخش رو می‌خوای یاد بگیری؟ 👇', 'Which section do you want to learn about? 👇') . '</blockquote>';
     }
 }

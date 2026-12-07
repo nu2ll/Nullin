@@ -157,15 +157,15 @@ function divider(): string
     return '━━━━━━━━━━━━';
 }
 
-function cardBlock(string $title, string $body): string
+function cardBlock(string $title, string $body, bool $center = true): string
 {
     $body = trim($body, "\n");
-    return '<aside><b>' . $title . '</b></aside>' . ($body !== '' ? '<blockquote>' . str_replace("\n", '<br>', $body) . '</blockquote>' : '');
+    return '<aside><b>' . $title . '</b></aside>' . ($body !== '' ? '<blockquote' . ($center ? ' align="center"' : '') . '>' . str_replace("\n", '<br>', $body) . '</blockquote>' : '');
 }
 
 function boxOnly(string $body): string
 {
-    return Rich::RAW . '<blockquote>' . str_replace("\n", '<br>', trim($body, "\n")) . '</blockquote>';
+    return Rich::RAW . '<blockquote align="center">' . str_replace("\n", '<br>', trim($body, "\n")) . '</blockquote>';
 }
 
 function card(string $title, string $body): string
@@ -233,13 +233,14 @@ function classicHtml(string $html): string
 {
     $h = str_starts_with($html, Rich::RAW) ? substr($html, strlen(Rich::RAW)) : $html;
     $h = (string) preg_replace('#<aside>(.*?)</aside>#su', "$1\n", $h);
-    $h = (string) preg_replace_callback('#<blockquote>(.*?)</blockquote>#su', static fn(array $m): string => '<blockquote>' . str_replace(['<br>', '<br/>'], "\n", $m[1]) . '</blockquote>', $h);
+    $h = (string) preg_replace_callback('#<blockquote(?:\s[^>]*)?>(.*?)</blockquote>#su', static fn(array $m): string => '<blockquote>' . str_replace(['<br>', '<br/>'], "\n", $m[1]) . '</blockquote>', $h);
     $h = (string) preg_replace('#<p>(.*?)</p>#su', "$1\n", $h);
     $h = str_replace(['<br>', '<br/>'], "\n", $h);
     return trim((string) preg_replace('/\n{3,}/', "\n\n", $h), "\n");
 }
 
-function titled(string $text, bool $multi = false): string
+/** $center=false برای متن‌های تولیدشده‌ی هوش مصنوعی (جواب، ترجمه، روست): کادر بدون وسط‌چین. */
+function titled(string $text, bool $multi = false, bool $center = true): string
 {
     if (str_starts_with($text, Rich::RAW)) {
         return $text;
@@ -248,7 +249,7 @@ function titled(string $text, bool $multi = false): string
     $out  = '';
     foreach ($multi ? (preg_split('/\n\n(?=<b>[^<\n]+<\/b>(?:\n|$))/u', $text) ?: [$text]) : [$text] as $part) {
         if (preg_match('/^\s*<b>([^<\n]+)<\/b>([^\n]*)(?:\n(.*))?$/su', $part, $m)) {
-            $out .= cardBlock($m[1] . rtrim($m[2]), $m[3] ?? '');
+            $out .= cardBlock($m[1] . rtrim($m[2]), $m[3] ?? '', $center);
         } else {
             $out .= '<p>' . str_replace("\n", '<br>', $part) . '</p>';
         }

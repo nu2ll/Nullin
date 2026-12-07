@@ -214,7 +214,7 @@ final class Roast
         }
         Users::hit('roast');
         $body = AI::fit(AI::clean($out), self::head($t));
-        return titled(self::head($t) . h($body));
+        return titled(self::head($t) . h($body), false, false);
     }
 
     public static function pending(array $from, string $tok): array

@@ -140,7 +140,7 @@ final class Intent
                 $target = preg_match('/^[A-Za-z ]{2,20}$/', $to) && strtolower($to) !== 'auto' ? ucfirst(strtolower($to)) : 'auto';
                 $out    = AI::translate($source, $target);
                 if ($out) {
-                    return ['text' => titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out))];
+                    return ['text' => titled(L("<b>🌐 ترجمه</b>\n\n", "<b>🌐 Translation</b>\n\n") . h($out), false, false)];
                 }
                 return ['text' => errc((Lang::is('en') ? AI::FAIL_TEXT_EN : AI::FAIL_TEXT)), 'kb' => AnswerButtons::retryKeyboard(), 'retry' => [
                     'k' => 'tr', 'u' => (int) ($msg['from']['id'] ?? 0), 'q' => $source, 't' => $target,
