@@ -485,7 +485,7 @@ final class MessageHandler
                     $ids = Ban::all();
                     Rich::replyTo($msg, $ids
                         ? titled(L('<b>⛔ بن‌شده‌ها (', '<b>⛔ Banned (') . fa(count($ids)) . ")</b>\n" . implode("\n", array_map(static fn($i) => '• <code>' . $i . '</code>', array_slice($ids, 0, 50))))
-                        : L('هیچ‌کس بن نیست 👌', 'Nobody is banned 👌'));
+                        : boxOnly(L('هیچ‌کس بن نیست 👌', 'Nobody is banned 👌')));
                     return true;
                 }
                 $r   = $msg['reply_to_message']['from'] ?? null;
@@ -501,7 +501,7 @@ final class MessageHandler
                     $tid = ($r && empty($r['is_bot'])) ? (int) $r['id'] : 0;
                 }
                 if ($tid <= 0) {
-                    Rich::notice($msg, errc(L("روی پیام کاربر ریپلای کن و /{$cmd} بزن،\nیا آیدی عددی یا یوزرنیمش رو بنویس:", "Reply to the user's message and send /{$cmd},\nor write their numeric ID or username:") . "\n<code>/{$cmd} 123456</code>\n<code>/{$cmd} @username</code>"));
+                    Rich::notice($msg, errc(L("روی پیام کاربر ریپلای کن و /{$cmd} بزن، یا آیدی عددی یا یوزرنیمش رو بنویس:", "Reply to the user's message and send /{$cmd}, or write their numeric ID or username:") . "\n<code>/{$cmd} 123456</code>\n<code>/{$cmd} @username</code>"));
                     return true;
                 }
                 $row = ($r && (int) $r['id'] === $tid) ? ['name' => userName($r), 'username' => $r['username'] ?? null] : Db::row('SELECT name, username FROM users WHERE id = ?', [$tid]);

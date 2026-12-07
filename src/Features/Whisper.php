@@ -308,6 +308,12 @@ final class Whisper
         return false;
     }
 
+    /** نمایش به‌صورت پاپ‌آپ (نه اعلان بالای صفحه) */
+    private static function pop(array $cq, string $text): void
+    {
+        App::tg()->answer($cq, $text, true);
+    }
+
     public static function onCallback(array $cq, string $data, string $imid): void
     {
         self::dispatch($cq, $data, $imid);
@@ -327,7 +333,7 @@ final class Whisper
             }
         }
         if (!is_array($w)) {
-            $tg->alert($cq, L('⌛️ این نجوا منقضی شده.', '⌛️ This whisper has expired.'));
+            self::pop($cq, L('⌛️ این نجوا منقضی شده.', '⌛️ This whisper has expired.'));
             return;
         }
 
@@ -337,7 +343,7 @@ final class Whisper
         switch ($data) {
             case 'wh:show':
                 if (!empty($w['deleted'])) {
-                    $tg->alert($cq, L('🗑 فرستنده پشیمون شد و پاکش کرد.', '🗑 The sender changed their mind and deleted it.'));
+                    self::pop($cq, L('🗑 فرستنده پشیمون شد و پاکش کرد.', '🗑 The sender changed their mind and deleted it.'));
                     return;
                 }
                 if (!$isSender && !$isRecipient) {
@@ -349,12 +355,12 @@ final class Whisper
                         $s['snoopers'][$k] = ['name' => userName($from), 'count' => (int) ($s['snoopers'][$k]['count'] ?? 0) + 1];
                         return $s;
                     });
-                    $tg->alert($cq, L('⚠️ برای نمایش باید فرستنده یا گیرنده‌ی نجوا باشی', '⚠️ Only the sender or a recipient of the whisper can view it'));
+                    self::pop($cq, L('⚠️ برای نمایش باید فرستنده یا گیرنده‌ی نجوا باشی', '⚠️ Only the sender or a recipient of the whisper can view it'));
                     return;
                 }
 
                 $wt = mb_substr(self::open((string) $w['text']), 0, self::MAX_LEN);
-                $tg->alert($cq, mb_strlen($wt) <= self::MAX_LEN - 3 ? '🤫 ' . $wt : $wt);
+                self::pop($cq, mb_strlen($wt) <= self::MAX_LEN - 3 ? '🤫 ' . $wt : $wt);
 
                 if ($isRecipient) {
                     $k   = (string) $from['id'];
@@ -384,21 +390,21 @@ final class Whisper
 
             case 'wh:del':
                 if (!$isSender) {
-                    $tg->alert($cq, L('⚠️ برای حذف باید فرستنده‌ی نجوا باشی', '⚠️ Only the sender of the whisper can delete it'));
+                    self::pop($cq, L('⚠️ برای حذف باید فرستنده‌ی نجوا باشی', '⚠️ Only the sender of the whisper can delete it'));
                     return;
                 }
                 if (!empty($w['deleted'])) {
-                    $tg->answer($cq, L('🗑 این یکی رو قبلاً پاک کردی', '🗑 You already deleted this one'));
+                    self::pop($cq, L('🗑 این یکی رو قبلاً پاک کردی', '🗑 You already deleted this one'));
                     return;
                 }
                 Store::update('whisper', $imid, static fn($s) => is_array($s) ? ['deleted' => true, 'text' => ''] + $s : null);
                 Rich::editInline($imid, !empty($w['seen']) ? self::seenText($w) : self::pendingText($w), self::deletedKeyboard());
-                $tg->answer($cq, L('🗑 پاک شد؛ دیگه کسی نمی‌تونه بخونه', '🗑 Deleted; nobody can read it anymore'));
+                self::pop($cq, L('🗑 پاک شد؛ دیگه کسی نمی‌تونه بخونه', '🗑 Deleted; nobody can read it anymore'));
                 return;
 
             case 'wh:stats':
                 if (!$isSender && !$isRecipient) {
-                    $tg->alert($cq, L('🙈 آمار رو فقط فرستنده و گیرنده می‌بینن.', '🙈 Only the sender and recipient can see the stats.'));
+                    self::pop($cq, L('🙈 آمار رو فقط فرستنده و گیرنده می‌بینن.', '🙈 Only the sender and recipient can see the stats.'));
                     return;
                 }
                 $sn  = array_values((array) ($w['snoopers'] ?? []));
@@ -406,7 +412,7 @@ final class Whisper
                 $msg .= $sn === []
                     ? L('😇 فضول‌ها: هیچ‌کس', '😇 Snoopers: nobody')
                     : L('😁 فضول‌ها: ' . fa(count($sn)) . " نفر\n", '😁 Snoopers: ' . count($sn) . " people\n") . implode(' ', array_map(static fn($x) => '[' . $x['name'] . ']', array_slice($sn, 0, 8)));
-                $tg->alert($cq, $msg);
+                self::pop($cq, $msg);
                 return;
         }
         $tg->answer($cq);
