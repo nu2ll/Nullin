@@ -335,7 +335,7 @@ final class LiveReply
         if (str_starts_with($this->head, '<b>')) {
             return titled($this->head . $wait);
         }
-        return Rich::RAW . $this->head . '<blockquote align="center">' . $wait . '</blockquote>';
+        return Rich::RAW . $this->head . str_replace(Rich::RAW, '', boxOnly($wait));
     }
 
     private function typing(): void

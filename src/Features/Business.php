@@ -272,7 +272,7 @@ final class Business
             Rich::send($chat, card($title, $who));
             $r = App::tg()->call($ref['method'], ['chat_id' => $chat] + $ref['params'], 20);
             if (empty($r['ok']) && $text !== '') {
-                Rich::send($chat, '<blockquote align="center">' . h($text) . '</blockquote>');
+                Rich::send($chat, boxOnly(h($text)));
             }
             return;
         }
@@ -699,7 +699,7 @@ final class Business
                 Rich::send($chat, card(L('🗑 پیام پاک‌شده', '🗑 Deleted message'), self::who((string) $m['name'], (int) $m['uid'], (string) ($m['un'] ?? ''))));
                 $r = $tg->call($media['method'], ['chat_id' => $chat] + $media['params'], 20);
                 if (empty($r['ok'])) {
-                    Rich::send($chat, '<blockquote align="center">' . h($m['text']) . '</blockquote>');
+                    Rich::send($chat, boxOnly(h($m['text'])));
                 }
                 continue;
             }
@@ -786,22 +786,19 @@ final class Business
         $on    = L('روشن', 'On');
         $off   = L('خاموش', 'Off');
         $nKeys = count($c['keys']);
-        $text  = Rich::RAW
-            . '<aside><b>' . L('🤝 منشی هوشمند', '🤝 Smart assistant') . '</b></aside>'
-            . '<blockquote align="center">'
-            . L('به پیام‌های پیوی اکانتت', 'I reply to the private messages') . '<br>'
-            . L('با هوش مصنوعی جواب می‌دم؛ به هر نوع پیامی.', 'of your account with AI, whatever the message type.') . '<br><br>'
-            . L('🔌 وضعیت: <b>', '🔌 Status: <b>') . ($c['on'] ? $on : $off) . '</b><br>'
-            . L('🔑 کلید گروک: <b>', '🔑 Groq key: <b>') . ($c['keys'] ? L(fa((string) $nKeys) . ' کلید', $nKeys . ($nKeys === 1 ? ' key' : ' keys')) : L('ثبت نشده', 'not set')) . '</b><br>'
-            . L('🤖 مدل: <b>', '🤖 Model: <b>') . bidi(h(self::model($c['model']))) . '</b><br>'
-            . L('📝 پرامپت: <b>', '📝 Prompt: <b>') . ($c['prompt'] !== '' ? L('سفارشی', 'custom') : L('بدون پرامپت', 'none')) . '</b><br>'
-            . L('⏱ حالت پاسخ‌دهی: <b>', '⏱ Reply mode: <b>') . h($modes[$c['pause']][0] ?? $c['pause']) . '</b><br>'
-            . L('🧠 سطح فکر کردن: <b>', '🧠 Thinking level: <b>') . h(AI::thinkLabel((string) $c['think'])) . '</b><br>'
-            . L('🕐 ساعت فعالیت: <b>', '🕐 Active hours: <b>') . ($c['hrs'] ? L('از ' . self::hourLabel((int) $c['hf']) . ' تا ' . self::hourLabel((int) $c['ht']), 'from ' . self::hourLabel((int) $c['hf']) . ' to ' . self::hourLabel((int) $c['ht'])) : L('همیشه', 'always')) . '</b><br>'
-            . L('🗑 پیام‌های پاک‌شده: <b>', '🗑 Deleted messages: <b>') . ($c['del'] ? $on : $off) . '</b><br>'
-            . L('✏️ پیام‌های ویرایش‌شده: <b>', '✏️ Edited messages: <b>') . ($c['edit'] ? $on : $off) . '</b><br>'
-            . L('💾 ذخیره با /save: <b>', '💾 Save with /save: <b>') . ($c['keep'] ? $on : $off) . '</b>'
-            . '</blockquote>';
+        $text  = card(L('🤝 منشی هوشمند', '🤝 Smart assistant'),
+            L('به پیام‌های پیوی اکانتت', 'I reply to the private messages') . "\n"
+            . L('با هوش مصنوعی جواب می‌دم؛ به هر نوع پیامی.', 'of your account with AI, whatever the message type.') . "\n\n"
+            . L('🔌 وضعیت: <b>', '🔌 Status: <b>') . ($c['on'] ? $on : $off) . "</b>\n"
+            . L('🔑 کلید گروک: <b>', '🔑 Groq key: <b>') . ($c['keys'] ? L(fa((string) $nKeys) . ' کلید', $nKeys . ($nKeys === 1 ? ' key' : ' keys')) : L('ثبت نشده', 'not set')) . "</b>\n"
+            . L('🤖 مدل: <b>', '🤖 Model: <b>') . bidi(h(self::model($c['model']))) . "</b>\n"
+            . L('📝 پرامپت: <b>', '📝 Prompt: <b>') . ($c['prompt'] !== '' ? L('سفارشی', 'custom') : L('بدون پرامپت', 'none')) . "</b>\n"
+            . L('⏱ حالت پاسخ‌دهی: <b>', '⏱ Reply mode: <b>') . h($modes[$c['pause']][0] ?? $c['pause']) . "</b>\n"
+            . L('🧠 سطح فکر کردن: <b>', '🧠 Thinking level: <b>') . h(AI::thinkLabel((string) $c['think'])) . "</b>\n"
+            . L('🕐 ساعت فعالیت: <b>', '🕐 Active hours: <b>') . ($c['hrs'] ? L('از ' . self::hourLabel((int) $c['hf']) . ' تا ' . self::hourLabel((int) $c['ht']), 'from ' . self::hourLabel((int) $c['hf']) . ' to ' . self::hourLabel((int) $c['ht'])) : L('همیشه', 'always')) . "</b>\n"
+            . L('🗑 پیام‌های پاک‌شده: <b>', '🗑 Deleted messages: <b>') . ($c['del'] ? $on : $off) . "</b>\n"
+            . L('✏️ پیام‌های ویرایش‌شده: <b>', '✏️ Edited messages: <b>') . ($c['edit'] ? $on : $off) . "</b>\n"
+            . L('💾 ذخیره با /save: <b>', '💾 Save with /save: <b>') . ($c['keep'] ? $on : $off) . '</b>');
         $kb = ikb([
             [btn(L('🔑 کلید گروک', '🔑 Groq key'), 'bz:key'), btn(L('🤖 انتخاب مدل', '🤖 Choose model'), 'bz:md')],
             [btn($c['on'] ? L('🔌 منشی: روشن', '🔌 Assistant: on') : L('🔌 منشی: خاموش', '🔌 Assistant: off'), 'bz:on', $c['on'] ? 'success' : 'danger')],

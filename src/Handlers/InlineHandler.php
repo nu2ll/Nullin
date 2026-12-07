@@ -149,7 +149,7 @@ final class InlineHandler
             $isAi ? 'ai' : 'translate',
             $isAi ? L('🧠 بپرس از نالین', '🧠 Ask Nullin') : L('🌐 ترجمه کن', '🌐 Translate'),
             mb_substr($q, 0, 80),
-            $isAi ? Rich::RAW . $head . '<blockquote align="center">⏳ ' . $wait . '</blockquote>' : titled("{$head}\n\n⏳ {$wait}"),
+            $isAi ? Rich::RAW . $head . str_replace(Rich::RAW, '', boxOnly('⏳ ' . $wait)) : titled("{$head}\n\n⏳ {$wait}"),
             ikb([[btn(L('⏳ صبر کن...', '⏳ Wait...'), 'noop', null)]])
         );
     }

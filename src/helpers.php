@@ -160,12 +160,16 @@ function divider(): string
 function cardBlock(string $title, string $body, bool $center = true): string
 {
     $body = trim($body, "\n");
-    return '<aside><b>' . $title . '</b></aside>' . ($body !== '' ? '<blockquote' . ($center ? ' align="center"' : '') . '>' . str_replace("\n", '<br>', $body) . '</blockquote>' : '');
+    $head = '<aside><b>' . $title . '</b></aside>';
+    if ($body === '') {
+        return $head;
+    }
+    return $head . ($center ? str_replace(Rich::RAW, '', errc($body)) : '<blockquote>' . str_replace("\n", '<br>', $body) . '</blockquote>');
 }
 
 function boxOnly(string $body): string
 {
-    return Rich::RAW . '<blockquote align="center">' . str_replace("\n", '<br>', trim($body, "\n")) . '</blockquote>';
+    return errc(trim($body, "\n"));
 }
 
 function card(string $title, string $body): string
