@@ -220,7 +220,7 @@ final class Screenshot
     {
         $tg   = App::tg();
         $chat = $msg['chat']['id'];
-        $rt   = msgText($msg['reply_to_message'] ?? null);
+        $rt   = (string) ($msg['reply_to_message']['text'] ?? $msg['reply_to_message']['caption'] ?? '');
         $p    = self::parse($q) ?? self::parse($rt);
         if ($p === null) {
             trim($q) === '' ? Rich::replyTo($msg, Ui::guide('screenshot')) : Rich::notice($msg, self::notice('url'));

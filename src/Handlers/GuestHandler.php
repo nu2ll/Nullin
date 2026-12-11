@@ -42,7 +42,7 @@ final class GuestHandler
         }
 
         $reply    = $msg['reply_to_message'] ?? null;
-        $rt       = $reply ? trim(msgText($reply)) : '';
+        $rt       = $reply ? trim((string) ($reply['text'] ?? $reply['caption'] ?? '')) : '';
         $hasMedia = Assistant::hasMedia($msg) || ($reply && Assistant::hasMedia($reply));
 
         if ($q === '' && $rt === '' && !$hasMedia) {

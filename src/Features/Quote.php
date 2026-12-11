@@ -176,13 +176,17 @@ final class Quote
 
     private static function build(array $m): ?array
     {
-        $text     = msgText($m);
+        $text     = (string) ($m['text'] ?? $m['caption'] ?? '');
         $entities = $m['entities'] ?? $m['caption_entities'] ?? [];
         $media    = self::media($m);
         if (trim($text) === '' && !$media) {
             return null;
         }
-        $from  = self::author($m);
+        $from = self::author($m);
+        $tag  = trim((string) ($m['sender_tag'] ?? ''));
+        if ($tag !== '' && !is_array($m['forward_origin'] ?? null)) {
+            $from['name'] = $from['name'] . ' · ' . mb_substr($tag, 0, 32);
+        }
         $from += self::profile($from['id']);
         $out = [
             'from'     => array_filter($from, static fn($v) => $v !== null),
@@ -193,7 +197,7 @@ final class Quote
 
         $rep = $m['reply_to_message'] ?? null;
         if (is_array($rep)) {
-            $rt = msgText($rep);
+            $rt = (string) ($rep['text'] ?? $rep['caption'] ?? '');
             $re = $rep['entities'] ?? $rep['caption_entities'] ?? [];
             $th = self::thumb($rep);
             if (trim($rt) !== '' || $th !== '') {

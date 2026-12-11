@@ -37,14 +37,14 @@ final class Roast
             return $u === null ? null : $u + ['quote' => ''];
         }
         if ($tok === '' && is_array($reply) && self::ours($reply)) {
-            $rt = trim(msgText($reply));
+            $rt = trim((string) ($reply['text'] ?? $reply['caption'] ?? ''));
             if (str_starts_with($rt, '🔥 روست') || str_starts_with($rt, '🔥 Roast') || !empty($reply['from']['is_bot'])) {
                 return ['skip' => true];
             }
             return self::user($reply['from'] ?? []) + ['quote' => ''];
         }
         if ($tok === '' && is_array($reply) && !empty($reply['from']['id']) && empty($reply['sender_chat'])) {
-            $quote = trim(msgText($reply));
+            $quote = trim((string) ($reply['text'] ?? $reply['caption'] ?? ''));
             return self::user($reply['from']) + ['quote' => mb_substr($quote, 0, 600)];
         }
         return self::user($msg['from'] ?? []) + ['quote' => ''];

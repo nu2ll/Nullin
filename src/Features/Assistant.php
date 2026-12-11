@@ -496,7 +496,7 @@ final class Assistant
         $reply = $msg['reply_to_message'] ?? null;
         $n0    = count($notes);
         if ($reply) {
-            $rt = trim(msgText($reply));
+            $rt = trim((string) ($reply['text'] ?? $reply['caption'] ?? ''));
             if ($media = self::mediaPart($reply)) {
                 $parts[] = $media;
                 $notes[] = ('[The user replied to a ' . self::kind($reply) . ' that is attached' . (self::isFrame($reply) ? '; only its first-frame image is attached' : '') . ($rt !== '' ? "; its text: {$rt}" : '') . ']');
@@ -917,7 +917,7 @@ final class Assistant
         $tg     = App::tg();
         $source = trim($text);
         if ($source === '' && isset($msg['reply_to_message'])) {
-            $source = trim(msgText($msg['reply_to_message'] ?? null));
+            $source = trim((string) ($msg['reply_to_message']['text'] ?? $msg['reply_to_message']['caption'] ?? ''));
         }
         if ($source === '') {
             Rich::replyTo($msg, Ui::guide('translate'));
