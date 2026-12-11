@@ -182,11 +182,7 @@ final class Quote
         if (trim($text) === '' && !$media) {
             return null;
         }
-        $from = self::author($m);
-        $tag  = trim((string) ($m['sender_tag'] ?? ''));
-        if ($tag !== '' && !is_array($m['forward_origin'] ?? null)) {
-            $from['name'] = $from['name'] . ' · ' . mb_substr($tag, 0, 32);
-        }
+        $from  = self::author($m);
         $from += self::profile($from['id']);
         $out = [
             'from'     => array_filter($from, static fn($v) => $v !== null),
