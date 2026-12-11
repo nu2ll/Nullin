@@ -461,10 +461,14 @@ final class GitHub
 
     private static function toInline(array $job, string $fid, string $caption): bool
     {
-        $e = App::tg()->call('editMessageMedia', [
-            'inline_message_id' => $job['imid'],
-            'media'             => ['type' => 'document', 'media' => $fid, 'caption' => classicHtml(capCard($caption)), 'parse_mode' => 'HTML'],
-        ], 30);
+        $e = Rich::editInlineDocument((string) $job['imid'], capCard($caption), $fid);
+        if (empty($e['ok'])) {
+            logWarn('gh', 'rich inline document failed: ' . mb_substr((string) ($e['description'] ?? ''), 0, 200));
+            $e = App::tg()->call('editMessageMedia', [
+                'inline_message_id' => $job['imid'],
+                'media'             => ['type' => 'document', 'media' => $fid, 'caption' => classicHtml(capCard($caption)), 'parse_mode' => 'HTML'],
+            ], 30);
+        }
         if (empty($e['ok'])) {
             logWarn('gh', 'editMessageMedia (inline) failed: ' . mb_substr((string) ($e['description'] ?? ''), 0, 200));
         }
@@ -501,7 +505,7 @@ final class GitHub
         }
 
         Downloader::show($job, self::stage($job, L('📤 دارم می‌فرستمش...', '📤 Sending it...')));
-        $r = $tg->call('sendDocument', [
+        $r = ($inline ? null : $tg->sendRichFile($job['chat'], 'document', $file, capCard($caption), $reply['message_id'] ?? null, null, ['name' => $name])) ?? $tg->call('sendDocument', [
             'chat_id'          => $job['chat'],
             'document'         => new CURLFile($file, 'application/octet-stream', $name),
             'caption'          => classicHtml(capCard($caption)),

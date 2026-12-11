@@ -223,6 +223,16 @@ final class Rich
         ]], 15);
     }
 
+    /** Guest/inline: replaces the message with a rich message holding a document and a centered card caption. */
+    public static function editInlineDocument(string $inlineId, string $html, string $fileId): ?array
+    {
+        $body = $html === '' ? '' : (str_starts_with($html, self::RAW) ? substr($html, strlen(self::RAW)) : '<p>' . str_replace("\n", '<br>', $html) . '</p>');
+        return App::tg()->call('editMessageText', ['inline_message_id' => $inlineId, 'rich_message' => [
+            'html'  => '<tg-document src="tg://document?id=d"></tg-document>' . $body,
+            'media' => [['id' => 'd', 'media' => ['type' => 'document', 'media' => $fileId]]],
+        ]], 15);
+    }
+
     public static function editVideoMsg(int|string $chatId, int $mid, string $html, string $media, ?array $kb = null): ?array
     {
         return App::tg()->call('editMessageText', ['chat_id' => $chatId, 'message_id' => $mid, 'rich_message' => self::videoPayload($html, $media, $kb)], 15);

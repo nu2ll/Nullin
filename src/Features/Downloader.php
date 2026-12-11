@@ -2611,6 +2611,9 @@ final class Downloader
         if ($c['type'] === 'audio') {
             $r = Rich::editInlineAudio((string) $job['imid'], self::audioCaptionHtml($job), (string) $c['file_id']);
         }
+        if ($c['type'] === 'document') {
+            $r = Rich::editInlineDocument((string) $job['imid'], capCard(self::caption($job, true)), (string) $c['file_id']);
+        }
         if (empty($r['ok']) && $c['type'] !== 'video') {
             $r = App::tg()->call('editMessageMedia', [
                 'inline_message_id' => $job['imid'],
