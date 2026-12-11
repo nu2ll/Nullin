@@ -176,7 +176,7 @@ final class Quote
 
     private static function build(array $m): ?array
     {
-        $text     = (string) ($m['text'] ?? $m['caption'] ?? '');
+        $text     = msgText($m);
         $entities = $m['entities'] ?? $m['caption_entities'] ?? [];
         $media    = self::media($m);
         if (trim($text) === '' && !$media) {
@@ -193,7 +193,7 @@ final class Quote
 
         $rep = $m['reply_to_message'] ?? null;
         if (is_array($rep)) {
-            $rt = (string) ($rep['text'] ?? $rep['caption'] ?? '');
+            $rt = msgText($rep);
             $re = $rep['entities'] ?? $rep['caption_entities'] ?? [];
             $th = self::thumb($rep);
             if (trim($rt) !== '' || $th !== '') {

@@ -58,7 +58,7 @@ final class Intent
         Users::hit('intent:' . $name);
 
         if ($name === 'download') {
-            $link = Downloader::match($arg) ?? Downloader::find($arg . ' ' . (string) ($msg['reply_to_message']['text'] ?? $msg['reply_to_message']['caption'] ?? ''));
+            $link = Downloader::match($arg) ?? Downloader::find($arg . ' ' . msgText($msg['reply_to_message'] ?? null));
             if ($link === null) {
                 Downloader::dislike($msg);
                 return true;
@@ -125,7 +125,7 @@ final class Intent
     public static function output(array $msg, string $name, string $arg, bool $guest = false, ?string $imid = null): ?array
     {
         $bot   = App::botUsername();
-        $reply = (string) ($msg['reply_to_message']['text'] ?? $msg['reply_to_message']['caption'] ?? '');
+        $reply = msgText($msg['reply_to_message'] ?? null);
 
         switch ($name) {
             case 'translate':

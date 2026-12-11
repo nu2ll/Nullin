@@ -247,7 +247,7 @@ final class LinkCheck
                 $urls[] = (string) $e['url'];
             }
         }
-        return trim(implode(' ', $urls) . ' ' . (string) ($r['text'] ?? $r['caption'] ?? ''));
+        return trim(implode(' ', $urls) . ' ' . msgText($r));
     }
 
     public static function busy(int $uid): bool
